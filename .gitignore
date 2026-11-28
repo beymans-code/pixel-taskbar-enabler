@@ -42,3 +42,7 @@ local.properties
 /.idea/
 pixelLauncher/
 RELEASING.md
+
+# graphify and codebase-memory-mcp
+graphify-out/
+.codebase-memory/

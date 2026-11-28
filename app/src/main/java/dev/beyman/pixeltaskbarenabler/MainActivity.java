@@ -222,6 +222,16 @@ public class MainActivity extends AppCompatActivity {
                 dismissChanged = true;
             }
 
+            MaterialSwitch overflowAllAppsSwitch = findViewById(R.id.overflow_all_apps_switch);
+            boolean oldOverflowAllApps = prefsProtected.getBoolean("overflow_all_apps", dev.beyman.pixeltaskbarenabler.utils.DefaultSettings.getBoolean("overflow_all_apps"));
+            boolean newOverflowAllApps = overflowAllAppsSwitch != null && overflowAllAppsSwitch.isChecked();
+            if (newOverflowAllApps != oldOverflowAllApps) {
+                editorNormal.putBoolean("overflow_all_apps", newOverflowAllApps);
+                editorProtected.putBoolean("overflow_all_apps", newOverflowAllApps);
+                changed = true;
+                dismissChanged = true;
+            }
+
             if (!newDismissPosition.equals(oldDismissPosition)) {
                 editorNormal.putString("dismiss_position", newDismissPosition);
                 editorProtected.putString("dismiss_position", newDismissPosition);
@@ -311,6 +321,16 @@ public class MainActivity extends AppCompatActivity {
                 updateSecondaryContainersAlpha(taskbarSwitch.isChecked(), isChecked);
                 setButtonEnabled(true);
                 updateCurrentUIState();
+            });
+        }
+
+        MaterialSwitch overflowAllAppsSwitchInit = findViewById(R.id.overflow_all_apps_switch);
+        if (overflowAllAppsSwitchInit != null) {
+            overflowAllAppsSwitchInit.setChecked(prefsProtected.getBoolean("overflow_all_apps", dev.beyman.pixeltaskbarenabler.utils.DefaultSettings.getBoolean("overflow_all_apps")));
+            overflowAllAppsSwitchInit.setOnCheckedChangeListener((buttonView, isChecked) -> {
+                vibrate(buttonView, VibrateType.CLOCK_TICK);
+                if (isRestoringState) return;
+                setButtonEnabled(true);
             });
         }
 
@@ -662,6 +682,14 @@ public class MainActivity extends AppCompatActivity {
             cardReverseBubble.setEnabled(isEnabled);
         }
         
+        com.google.android.material.card.MaterialCardView cardOverflowAllApps = findViewById(R.id.card_overflow_all_apps);
+        if (cardOverflowAllApps != null) {
+            cardOverflowAllApps.setAlpha(alpha);
+            cardOverflowAllApps.setEnabled(isEnabled);
+            MaterialSwitch overflowSwitch = findViewById(R.id.overflow_all_apps_switch);
+            if (overflowSwitch != null) overflowSwitch.setEnabled(isEnabled);
+        }
+
         com.google.android.material.card.MaterialCardView cardDismissPosition = findViewById(R.id.card_dismiss_position);
         if (cardDismissPosition != null) {
             boolean dismissEnabled = isEnabled && isReverseBubble;

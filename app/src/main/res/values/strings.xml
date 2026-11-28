@@ -15,6 +15,8 @@
     <!-- Switches & Settings -->
     <string name="bottom_bubble_layout">Bottom Layout</string>
     <string name="bottom_bubble_layout_desc">Move bubbles to bottom</string>
+    <string name="overflow_all_apps">All Apps in Overflow</string>
+    <string name="overflow_all_apps_desc">Show every installed app in the recent bubbles window</string>
     <string name="dismiss_position">Dismiss Position</string>
     <string name="dismiss_pos_bottom">Bottom Middle</string>
     <string name="dismiss_pos_top">Top Middle</string>

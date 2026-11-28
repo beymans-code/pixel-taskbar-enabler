@@ -54,6 +54,32 @@ public class DismissPositionMod {
         Logger.log(message, t);
     }
 
+    /**
+     * Older System UI builds keep the gradient height resource id in DismissView.Config
+     * (floatingGradientHeightResId); newer builds dropped that field and read
+     * R.dimen.floating_dismiss_gradient_height directly, so fall back to a lookup by name.
+     */
+    private static int resolveGradientHeight(View dismissView, Object config) {
+        android.content.res.Resources res = dismissView.getResources();
+        try {
+            if (config != null) {
+                int resId = XposedHelpers.getIntField(config, "floatingGradientHeightResId");
+                return res.getDimensionPixelSize(resId);
+            }
+        } catch (Throwable ignored) {
+            // Field missing in newer System UI versions
+        }
+        int resId = res.getIdentifier("floating_dismiss_gradient_height", "dimen",
+                dismissView.getContext().getPackageName());
+        if (resId == 0) {
+            resId = res.getIdentifier("floating_dismiss_gradient_height", "dimen", "com.android.systemui");
+        }
+        if (resId != 0) {
+            return res.getDimensionPixelSize(resId);
+        }
+        return (int) (254 * res.getDisplayMetrics().density);
+    }
+
     public void applyHooks() {
         ReflectedClass dismissViewClass = ReflectedClass.ofIfPossible("com.android.wm.shell.shared.bubbles.DismissView");
         if (dismissViewClass.getClazz() == null) {
@@ -78,9 +104,8 @@ public class DismissPositionMod {
                             FrameLayout.LayoutParams dvParams = (FrameLayout.LayoutParams) dismissView.getLayoutParams();
                             FrameLayout.LayoutParams circleParams = (FrameLayout.LayoutParams) circle.getLayoutParams();
                             
-                            int gradientHeight = dismissView.getResources().getDimensionPixelSize(
-                                    XposedHelpers.getIntField(param.args[0], "floatingGradientHeightResId"));
-                                    
+                            int gradientHeight = resolveGradientHeight(dismissView, param.args[0]);
+
                             switch (mPosition) {
                                 case TOP_MIDDLE:
                                     dvParams.width = FrameLayout.LayoutParams.MATCH_PARENT;
@@ -171,9 +196,8 @@ public class DismissPositionMod {
                                 Object config = XposedHelpers.getObjectField(dismissView, "config");
                                 if (config == null) return;
                                 
-                                int gradientHeight = dismissView.getResources().getDimensionPixelSize(
-                                        XposedHelpers.getIntField(config, "floatingGradientHeightResId"));
-                                        
+                                int gradientHeight = resolveGradientHeight(dismissView, config);
+
                                 FrameLayout.LayoutParams dvParams = (FrameLayout.LayoutParams) dismissView.getLayoutParams();
                                 if (mPosition == DismissPosition.LEFT_MIDDLE || mPosition == DismissPosition.RIGHT_MIDDLE) {
                                     dvParams.width = gradientHeight;

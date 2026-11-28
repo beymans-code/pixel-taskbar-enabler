@@ -5,6 +5,7 @@ import android.content.Context;
 
 import dev.beyman.pixeltaskbarenabler.xposed.XposedModPack;
 import dev.beyman.pixeltaskbarenabler.xposed.annotations.SystemUiModPack;
+import dev.beyman.pixeltaskbarenabler.xposed.modpacks.systemui.mods.AllAppsOverflowMod;
 import dev.beyman.pixeltaskbarenabler.xposed.modpacks.systemui.mods.ReverseBubbleLayoutMod;
 import dev.beyman.pixeltaskbarenabler.xposed.modpacks.systemui.mods.DismissPositionMod;
 import io.github.libxposed.api.XposedModuleInterface;
@@ -27,6 +28,14 @@ public class SystemUiActivator extends XposedModPack {
         boolean enableReverseBubble = false;
         if (dev.beyman.pixeltaskbarenabler.xposed.XPrefs.Xprefs != null) {
             enableReverseBubble = dev.beyman.pixeltaskbarenabler.xposed.XPrefs.Xprefs.getBoolean("enable_reverse_bubble", dev.beyman.pixeltaskbarenabler.utils.DefaultSettings.getBoolean("enable_reverse_bubble"));
+        }
+
+        boolean overflowAllApps = false;
+        if (dev.beyman.pixeltaskbarenabler.xposed.XPrefs.Xprefs != null) {
+            overflowAllApps = dev.beyman.pixeltaskbarenabler.xposed.XPrefs.Xprefs.getBoolean("overflow_all_apps", dev.beyman.pixeltaskbarenabler.utils.DefaultSettings.getBoolean("overflow_all_apps"));
+        }
+        if (overflowAllApps) {
+            new AllAppsOverflowMod().applyHooks();
         }
 
         if (enableReverseBubble) {

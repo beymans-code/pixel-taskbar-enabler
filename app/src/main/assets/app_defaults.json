@@ -7,5 +7,6 @@
   "mobile_recents": false,
   "enable_recents_grid": false,
   "dismiss_position": "CENTER",
-  "enable_reverse_bubble": false
+  "enable_reverse_bubble": false,
+  "overflow_all_apps": false
 }

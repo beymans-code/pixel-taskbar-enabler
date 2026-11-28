@@ -14,6 +14,8 @@
     <!-- Switches & Settings -->
     <string name="bottom_bubble_layout">Diseño Inverso</string>
     <string name="bottom_bubble_layout_desc">Mover burbujas a la parte inferior</string>
+    <string name="overflow_all_apps">Todas las apps en burbujas recientes</string>
+    <string name="overflow_all_apps_desc">Mostrar todas las apps instaladas en la ventana de burbujas recientes</string>
     <string name="dismiss_position">Posición de Cerrar</string>
     <string name="dismiss_pos_bottom">Abajo al medio</string>
     <string name="dismiss_pos_top">Arriba al medio</string>
