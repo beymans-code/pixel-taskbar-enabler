@@ -6,14 +6,20 @@ import android.content.pm.PackageManager;
 import android.content.pm.ResolveInfo;
 import android.content.res.TypedArray;
 import android.graphics.drawable.Drawable;
+import android.graphics.drawable.GradientDrawable;
 import android.os.Process;
 import android.os.UserHandle;
+import android.text.Editable;
+import android.text.InputType;
+import android.text.TextWatcher;
 import android.util.Log;
 import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.View;
+import android.view.inputmethod.EditorInfo;
 import android.view.ViewGroup;
 import android.widget.BaseAdapter;
+import android.widget.EditText;
 import android.widget.FrameLayout;
 import android.widget.GridView;
 import android.widget.ImageView;
@@ -72,6 +78,19 @@ public class AllAppsOverflowMod {
         try {
             XposedHelpers.findAndHookMethod(containerClass.getClazz(), "show", new XC_MethodHook() {
                 @Override
+                protected void beforeHookedMethod(MethodHookParam param) {
+                    // The original show() calls requestFocus() on the container, which steals the
+                    // focus from the search field every time the layout changes (e.g. IME shown).
+                    View root = ((View) param.thisObject).findViewWithTag(GRID_TAG);
+                    if (root instanceof ViewGroup) {
+                        View search = ((ViewGroup) root).getChildAt(0);
+                        if (search != null && search.hasFocus()) {
+                            param.setResult(null);
+                        }
+                    }
+                }
+
+                @Override
                 protected void afterHookedMethod(MethodHookParam param) {
                     try {
                         showAllApps((LinearLayout) param.thisObject);
@@ -115,25 +134,75 @@ public class AllAppsOverflowMod {
         ViewGroup parent = (ViewGroup) recycler.getParent();
         Context context = container.getContext();
 
-        GridView grid = (GridView) container.findViewWithTag(GRID_TAG);
-        if (grid == null) {
-            grid = new GridView(context);
-            grid.setTag(GRID_TAG);
-            grid.setStretchMode(GridView.STRETCH_COLUMN_WIDTH);
-            grid.setVerticalScrollBarEnabled(false);
-            grid.setClipToPadding(false);
+        LinearLayout root = (LinearLayout) container.findViewWithTag(GRID_TAG);
+        if (root == null) {
+            root = new LinearLayout(context);
+            root.setTag(GRID_TAG);
+            root.setOrientation(LinearLayout.VERTICAL);
             int pad = dp(context, 8);
-            grid.setPadding(pad, pad, pad, pad);
-            parent.addView(grid, parent.indexOfChild(recycler) + 1, layoutParamsFor(parent));
+
+            EditText search = new EditText(context);
+            search.setSingleLine(true);
+            search.setHint(searchHint(context));
+            search.setImeOptions(EditorInfo.IME_ACTION_SEARCH | EditorInfo.IME_FLAG_NO_EXTRACT_UI);
+            search.setInputType(InputType.TYPE_CLASS_TEXT);
+            search.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16);
+            TypedArray a = context.obtainStyledAttributes(new int[]{android.R.attr.textColorPrimary, android.R.attr.textColorSecondary});
+            search.setTextColor(a.getColor(0, 0xFFFFFFFF));
+            search.setHintTextColor(a.getColor(1, 0x99FFFFFF));
+            int textColor = a.getColor(0, 0xFFFFFFFF);
+            a.recycle();
+            GradientDrawable pill = new GradientDrawable();
+            pill.setShape(GradientDrawable.RECTANGLE);
+            pill.setCornerRadius(dp(context, 28));
+            pill.setColor((textColor & 0x00FFFFFF) | 0x24000000);
+            search.setBackground(pill);
+            search.setPadding(dp(context, 16), dp(context, 12), dp(context, 16), dp(context, 12));
+            Drawable searchIcon = context.getDrawable(android.R.drawable.ic_menu_search);
+            if (searchIcon != null) {
+                searchIcon = searchIcon.mutate();
+                searchIcon.setTint(textColor);
+                searchIcon.setAlpha(180);
+                search.setCompoundDrawablesWithIntrinsicBounds(searchIcon, null, null, null);
+                search.setCompoundDrawablePadding(dp(context, 12));
+            }
+            search.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener() {
+                @Override
+                public void onViewAttachedToWindow(View v) {
+                }
+
+                @Override
+                public void onViewDetachedFromWindow(View v) {
+                    ((EditText) v).setText("");
+                }
+            });
+            LinearLayout.LayoutParams searchParams = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            searchParams.setMargins(pad * 2, pad, pad * 2, 0);
+            root.addView(search, searchParams);
+
+            GridView newGrid = new GridView(context);
+            newGrid.setStretchMode(GridView.STRETCH_COLUMN_WIDTH);
+            newGrid.setVerticalScrollBarEnabled(false);
+            newGrid.setClipToPadding(false);
+            newGrid.setPadding(pad, pad, pad, pad);
+            root.addView(newGrid, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
+
+            parent.addView(root, parent.indexOfChild(recycler) + 1, layoutParamsFor(parent));
         }
-        final GridView gridView = grid;
+        final EditText searchView = (EditText) root.getChildAt(0);
+        final GridView gridView = (GridView) root.getChildAt(1);
 
         int columnWidth = dp(context, 88);
         int width = container.getWidth() > 0 ? container.getWidth() : context.getResources().getDisplayMetrics().widthPixels;
         gridView.setNumColumns(Math.max(3, width / columnWidth));
 
         hideOriginalContent(container);
-        gridView.setVisibility(View.VISIBLE);
+        root.setVisibility(View.VISIBLE);
+
+        if (gridView.getAdapter() != null) {
+            return; // Already populated; keep the current query and focus
+        }
 
         final Object expandedViewManager = XposedHelpers.getObjectField(container, "mExpandedViewManager");
         final Context appContext = context.getApplicationContext() != null ? context.getApplicationContext() : context;
@@ -142,9 +211,31 @@ public class AllAppsOverflowMod {
             final List<AppEntry> entries = loadApps(appContext);
             // The overflow view belongs to the WM Shell thread, so post through the view itself
             container.post(() -> {
-                gridView.setAdapter(new AppsAdapter(gridView.getContext(), entries));
+                final AppsAdapter adapter = new AppsAdapter(gridView.getContext(), entries);
+                gridView.setAdapter(adapter);
                 gridView.setOnItemClickListener((p, v, position, id) ->
-                        launchAsBubble(appContext, expandedViewManager, entries.get(position).intent));
+                        launchAsBubble(appContext, expandedViewManager, adapter.getEntry(position).intent));
+                searchView.addTextChangedListener(new TextWatcher() {
+                    @Override
+                    public void beforeTextChanged(CharSequence s, int start, int count, int after) {
+                    }
+
+                    @Override
+                    public void onTextChanged(CharSequence s, int start, int before, int count) {
+                        adapter.filter(s.toString());
+                    }
+
+                    @Override
+                    public void afterTextChanged(Editable s) {
+                    }
+                });
+                searchView.setOnEditorActionListener((tv, actionId, event) -> {
+                    if (adapter.getCount() > 0 && actionId == EditorInfo.IME_ACTION_SEARCH) {
+                        launchAsBubble(appContext, expandedViewManager, adapter.getEntry(0).intent);
+                        return true;
+                    }
+                    return false;
+                });
             });
         }, "PTE-AllApps-Loader").start();
     }
@@ -230,6 +321,10 @@ public class AllAppsOverflowMod {
         }
     }
 
+    private static String searchHint(Context context) {
+        return java.util.Locale.getDefault().getLanguage().equals("es") ? "Buscar apps" : "Search apps";
+    }
+
     private static int dp(Context context, int value) {
         return Math.round(TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, value,
                 context.getResources().getDisplayMetrics()));
@@ -237,15 +332,32 @@ public class AllAppsOverflowMod {
 
     private static final class AppsAdapter extends BaseAdapter {
         private final Context mContext;
-        private final List<AppEntry> mEntries;
+        private final List<AppEntry> mAllEntries;
+        private final List<AppEntry> mEntries = new ArrayList<>();
         private final int mTextColor;
 
         AppsAdapter(Context context, List<AppEntry> entries) {
             mContext = context;
-            mEntries = entries;
+            mAllEntries = entries;
+            mEntries.addAll(entries);
             TypedArray a = context.obtainStyledAttributes(new int[]{android.R.attr.textColorPrimary});
             mTextColor = a.getColor(0, 0xFFFFFFFF);
             a.recycle();
+        }
+
+        AppEntry getEntry(int position) {
+            return mEntries.get(position);
+        }
+
+        void filter(String query) {
+            String q = query.trim().toLowerCase();
+            mEntries.clear();
+            for (AppEntry entry : mAllEntries) {
+                if (q.isEmpty() || entry.label.toLowerCase().contains(q)) {
+                    mEntries.add(entry);
+                }
+            }
+            notifyDataSetChanged();
         }
 
         @Override
