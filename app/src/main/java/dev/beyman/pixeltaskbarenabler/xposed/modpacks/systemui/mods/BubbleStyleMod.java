@@ -174,8 +174,7 @@ public class BubbleStyleMod {
      * SystemUI still animates the scrim view alpha (up to 0.32), which gives the transparency.
      */
     private static int scrimColor(Context context) {
-        boolean dark = (context.getResources().getConfiguration().uiMode
-                & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES;
+        boolean dark = AllAppsOverflowMod.isDark(context);
         return context.getColor(dark ? android.R.color.system_accent1_200 : android.R.color.system_accent1_800);
     }
 
@@ -253,6 +252,19 @@ public class BubbleStyleMod {
                 expandedViewClass.after("onContainerClipUpdate").run(param -> invalidateShadow(param.getThisObject()));
             } else {
                 log("BubbleStyleMod: " + EXPANDED_VIEW + " not found");
+            }
+
+            // onThemeChanged() resets the scrim to black and a uiMode change needs the other tone
+            ReflectedClass controllerClass = ReflectedClass.ofIfPossible("com.android.wm.shell.bubbles.BubbleController");
+            for (String method : new String[]{"onThemeChanged", "onConfigurationChanged"}) {
+                controllerClass.after(method).run(param -> {
+                    try {
+                        Object stack = XposedHelpers.getObjectField(param.thisObject, "mStackView");
+                        if (stack instanceof ViewGroup) tintScrim((ViewGroup) stack);
+                    } catch (Throwable t) {
+                        log("BubbleStyleMod: scrim theme refresh failed: " + t);
+                    }
+                });
             }
 
             if (stackViewClass.getClazz() != null) {

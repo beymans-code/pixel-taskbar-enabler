@@ -70,7 +70,24 @@ public class AllAppsOverflowMod {
         Logger.log(message, t);
     }
 
+    /** Refreshes the all apps window theme from BubbleController (theme or uiMode change). */
+    private static void refreshFromController(Object controller) {
+        try {
+            Object bubbleData = XposedHelpers.getObjectField(controller, "mBubbleData");
+            Object overflow = XposedHelpers.getObjectField(bubbleData, "mOverflow");
+            Object expandedView = overflow == null ? null : XposedHelpers.getObjectField(overflow, "expandedView");
+            Object container = expandedView == null ? null : XposedHelpers.getObjectField(expandedView, "mOverflowView");
+            if (container instanceof View) scheduleThemeRefresh((View) container);
+        } catch (Throwable t) {
+            logE("AllAppsOverflowMod: failed to refresh the theme from the controller", t);
+        }
+    }
+
     public void applyHooks() {
+        ReflectedClass controllerClass = ReflectedClass.ofIfPossible("com.android.wm.shell.bubbles.BubbleController");
+        controllerClass.after("onConfigurationChanged").run(param -> refreshFromController(param.thisObject));
+        controllerClass.after("onThemeChanged").run(param -> refreshFromController(param.thisObject));
+
         ReflectedClass containerClass = ReflectedClass.ofIfPossible(CONTAINER_CLASS);
         if (containerClass.getClazz() == null) {
             logE("AllAppsOverflowMod: " + CONTAINER_CLASS + " not found", null);
@@ -107,10 +124,7 @@ public class AllAppsOverflowMod {
                 @Override
                 protected void afterHookedMethod(MethodHookParam param) {
                     try {
-                        View root = ((View) param.thisObject).findViewWithTag(GRID_TAG);
-                        if (root instanceof ViewGroup && ((ViewGroup) root).getChildCount() > 0) {
-                            updateSearchBackground(((ViewGroup) root).getChildAt(0));
-                        }
+                        scheduleThemeRefresh((View) param.thisObject);
                     } catch (Throwable t) {
                         logE("AllAppsOverflowMod: failed to update the search field theme", t);
                     }
@@ -465,10 +479,77 @@ public class AllAppsOverflowMod {
         }
     }
 
-    private static boolean isDark(Context context) {
-        return (context.getResources().getConfiguration().uiMode
+    /**
+     * Current night mode, from the system configuration: right after a light / dark switch the
+     * Resources of SystemUI's views can still carry the previous uiMode.
+     */
+    static boolean isDark(Context context) {
+        return (android.content.res.Resources.getSystem().getConfiguration().uiMode
                 & android.content.res.Configuration.UI_MODE_NIGHT_MASK)
                 == android.content.res.Configuration.UI_MODE_NIGHT_YES;
+    }
+
+    /** Context whose resources use the current night mode, to resolve night-qualified colors. */
+    private static Context currentModeContext(Context context) {
+        android.content.res.Configuration config =
+                new android.content.res.Configuration(context.getResources().getConfiguration());
+        int night = android.content.res.Resources.getSystem().getConfiguration().uiMode
+                & android.content.res.Configuration.UI_MODE_NIGHT_MASK;
+        if ((config.uiMode & android.content.res.Configuration.UI_MODE_NIGHT_MASK) == night) return context;
+        config.uiMode = (config.uiMode & ~android.content.res.Configuration.UI_MODE_NIGHT_MASK) | night;
+        return context.createConfigurationContext(config);
+    }
+
+    /** Stock bubble panel color (primary_dark_device_default_settings) for the current mode. */
+    private static int stockPanelColor(Context context) {
+        Context modeContext = currentModeContext(context);
+        int id = modeContext.getResources().getIdentifier("primary_dark_device_default_settings", "color", "android");
+        if (id != 0) return modeContext.getColor(id);
+        return context.getColor(isDark(context) ? android.R.color.system_surface_container_dark
+                : android.R.color.system_surface_container_light);
+    }
+
+    /** Material 3 onSurface of the device theme, for the current light / dark mode. */
+    private static int onSurface(Context context) {
+        return context.getColor(isDark(context) ? android.R.color.system_on_surface_dark
+                : android.R.color.system_on_surface_light);
+    }
+
+    /**
+     * Re-applies every color of the all apps window for the current light / dark mode: panel
+     * background, search field, labels and divider. Stock code resolves some of them through
+     * Resources that may not have the new uiMode yet, so this runs again a moment later too.
+     */
+    static void refreshTheme(View container) {
+        try {
+            View root = container.findViewWithTag(GRID_TAG);
+            if (!(root instanceof ViewGroup) || ((ViewGroup) root).getChildCount() < 2) return;
+            int panel = stockPanelColor(container.getContext());
+            container.setBackgroundColor(panel);
+            // The expanded view's window container (BubbleExpandedView.mExpandedViewContainer)
+            for (View v = container; v != null; v = v.getParent() instanceof View ? (View) v.getParent() : null) {
+                if (v.getClass().getName().endsWith(".BubbleExpandedView")) {
+                    View windowContainer = (View) XposedHelpers.getObjectField(v, "mExpandedViewContainer");
+                    if (windowContainer != null) windowContainer.setBackgroundColor(panel);
+                    v.invalidate();
+                    break;
+                }
+            }
+            updateSearchBackground(((ViewGroup) root).getChildAt(0));
+            GridView grid = (GridView) ((ViewGroup) root).getChildAt(1);
+            if (grid.getAdapter() instanceof AppsAdapter) {
+                ((AppsAdapter) grid.getAdapter()).notifyDataSetChanged();
+            }
+            grid.invalidateViews();
+        } catch (Throwable t) {
+            logE("AllAppsOverflowMod: failed to refresh the theme", t);
+        }
+    }
+
+    /** Refreshes now and once more after the configuration change has fully propagated. */
+    static void scheduleThemeRefresh(View container) {
+        refreshTheme(container);
+        container.postDelayed(() -> refreshTheme(container), 300);
     }
 
     /** Material 3 onSurfaceVariant of the device theme, for the current light / dark mode. */
@@ -684,16 +765,13 @@ public class AllAppsOverflowMod {
         private final List<AppEntry> mAllEntries;
         private final List<AppEntry> mRecentEntries = new ArrayList<>();
         private final List<Object> mItems = new ArrayList<>();
-        private final int mTextColor;
+
         private int mColumns = 4;
         private String mQuery = "";
 
         AppsAdapter(Context context, List<AppEntry> entries) {
             mContext = context;
             mAllEntries = entries;
-            TypedArray a = context.obtainStyledAttributes(new int[]{android.R.attr.textColorPrimary});
-            mTextColor = a.getColor(0, 0xFFFFFFFF);
-            a.recycle();
             rebuild();
         }
 
@@ -838,7 +916,6 @@ public class AllAppsOverflowMod {
                 item.addView(icon, new LinearLayout.LayoutParams(size, size));
 
                 label = new TextView(mContext);
-                label.setTextColor(mTextColor);
                 label.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
                 label.setGravity(Gravity.CENTER);
                 label.setMaxLines(1);
@@ -859,6 +936,7 @@ public class AllAppsOverflowMod {
                 return item;
             }
             item.setVisibility(View.VISIBLE);
+            label.setTextColor(onSurface(mContext));
             AppEntry entry = (AppEntry) mItems.get(position);
             icon.setImageDrawable(entry.icon);
             label.setText(entry.label);
