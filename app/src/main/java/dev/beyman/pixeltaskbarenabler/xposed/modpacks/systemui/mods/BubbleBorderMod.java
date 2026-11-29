@@ -116,10 +116,37 @@ public class BubbleBorderMod {
             if (container.getForeground() != border) container.setForeground(border);
 
             // The container already has a rounded outline provider, so elevation casts a matching shadow
-            container.setElevation(dp(context, ELEVATION_DP));
+            int elevation = dp(context, ELEVATION_DP);
+            container.setElevation(elevation);
             expandedView.setClipChildren(false);
+
+            // The pointer is laid out before the container and overlaps it (mPointerOverlap): keep it
+            // above the elevated container, without a shadow of its own darkening the panel
+            View pointer = (View) XposedHelpers.getObjectField(expandedView, "mPointerView");
+            if (pointer != null) {
+                pointer.setElevation(elevation + 1);
+                pointer.setOutlineProvider(null);
+            }
         } catch (Throwable t) {
             log("BubbleBorderMod: applyBorder failed: " + t);
+        }
+    }
+
+    /**
+     * BubbleStackView.mExpandedViewContainer has horizontal padding and clips to it, which cuts the
+     * shadow on the sides; let the shadow draw into that padding.
+     */
+    private static void unclipStackContainer(ViewGroup expandedView) {
+        try {
+            Object stack = XposedHelpers.getObjectField(expandedView, "mStackView");
+            if (stack == null) return;
+            ViewGroup stackContainer = (ViewGroup) XposedHelpers.getObjectField(stack, "mExpandedViewContainer");
+            if (stackContainer != null) {
+                stackContainer.setClipChildren(false);
+                stackContainer.setClipToPadding(false);
+            }
+        } catch (Throwable t) {
+            log("BubbleBorderMod: unclipStackContainer failed: " + t);
         }
     }
 
@@ -141,6 +168,8 @@ public class BubbleBorderMod {
         try {
             // Called at the end of onFinishInflate() and on every theme / configuration change
             expandedViewClass.after("applyThemeAttrs").run(param -> applyBorder(param.getThisObject()));
+            // mStackView is only set once the expanded view is initialized
+            expandedViewClass.after("initialize").run(param -> unclipStackContainer(param.getThisObject()));
             // Redraw the border when the top / bottom clip changes
             expandedViewClass.after("onContainerClipUpdate").run(param -> invalidateBorder(param.getThisObject()));
             log("BubbleBorderMod successfully applied.");
