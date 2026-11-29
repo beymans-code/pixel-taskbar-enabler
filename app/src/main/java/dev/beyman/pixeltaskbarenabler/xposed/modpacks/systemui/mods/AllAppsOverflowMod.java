@@ -169,8 +169,8 @@ public class AllAppsOverflowMod {
             search.setHintTextColor(a.getColor(1, 0x99FFFFFF));
             int textColor = a.getColor(0, 0xFFFFFFFF);
             a.recycle();
-            // Opaque base (panel color, set once attached) under the translucent pill, so the
-            // grid scrolling behind the field never shows through it
+            // Opaque base (panel color, set once attached) under the pill, so the grid scrolling
+            // behind the field never shows through it. Colors are Material 3 roles, see applySearchColors()
             GradientDrawable base = new GradientDrawable();
             base.setShape(GradientDrawable.RECTANGLE);
             base.setCornerRadius(dp(context, 28));
@@ -187,8 +187,6 @@ public class AllAppsOverflowMod {
             Drawable searchIcon = context.getDrawable(android.R.drawable.ic_menu_search);
             if (searchIcon != null) {
                 searchIcon = searchIcon.mutate();
-                searchIcon.setTint(textColor);
-                searchIcon.setAlpha(180);
                 search.setCompoundDrawablesWithIntrinsicBounds(searchIcon, null, null, null);
                 search.setCompoundDrawablePadding(dp(context, 12));
             }
@@ -380,6 +378,7 @@ public class AllAppsOverflowMod {
      * corners concentric with the panel: panel corner radius minus the gap around the field.
      */
     private static void updateSearchBackground(View search) {
+        if (search instanceof EditText) applySearchColors((EditText) search);
         if (!(search.getBackground() instanceof LayerDrawable)) return;
         LayerDrawable layers = (LayerDrawable) search.getBackground();
         GradientDrawable base = (GradientDrawable) layers.getDrawable(0);
@@ -392,6 +391,37 @@ public class AllAppsOverflowMod {
         if (base.getCornerRadius() != radius) {
             base.setCornerRadius(radius);
             pill.setCornerRadius(radius);
+        }
+    }
+
+    /**
+     * Material 3 search bar colors from the device's dynamic theme, for the current light / dark
+     * mode: container = surfaceContainerHigh, text = onSurface, hint and icon = onSurfaceVariant.
+     */
+    private static void applySearchColors(EditText search) {
+        try {
+            Context context = search.getContext();
+            boolean dark = (context.getResources().getConfiguration().uiMode
+                    & android.content.res.Configuration.UI_MODE_NIGHT_MASK)
+                    == android.content.res.Configuration.UI_MODE_NIGHT_YES;
+            int container = context.getColor(dark ? android.R.color.system_surface_container_high_dark
+                    : android.R.color.system_surface_container_high_light);
+            int onSurface = context.getColor(dark ? android.R.color.system_on_surface_dark
+                    : android.R.color.system_on_surface_light);
+            int onSurfaceVariant = context.getColor(dark ? android.R.color.system_on_surface_variant_dark
+                    : android.R.color.system_on_surface_variant_light);
+
+            if (search.getBackground() instanceof LayerDrawable) {
+                GradientDrawable pill = (GradientDrawable) ((LayerDrawable) search.getBackground()).getDrawable(1);
+                if (pill.getColor() == null || pill.getColor().getDefaultColor() != container) pill.setColor(container);
+            }
+            if (search.getCurrentTextColor() != onSurface) search.setTextColor(onSurface);
+            if (search.getCurrentHintTextColor() != onSurfaceVariant) search.setHintTextColor(onSurfaceVariant);
+            Drawable icon = search.getCompoundDrawablesRelative()[0];
+            if (icon == null) icon = search.getCompoundDrawables()[0];
+            if (icon != null) icon.setTint(onSurfaceVariant);
+        } catch (Throwable t) {
+            logE("AllAppsOverflowMod: failed to apply the search field colors", t);
         }
     }
 
