@@ -102,7 +102,7 @@ public class AllAppsOverflowMod {
                     // focus from the search field every time the layout changes (e.g. IME shown).
                     View root = ((View) param.thisObject).findViewWithTag(GRID_TAG);
                     if (root instanceof ViewGroup) {
-                        View search = ((ViewGroup) root).getChildAt(0);
+                        View search = root instanceof ViewGroup ? searchOf((ViewGroup) root) : null;
                         if (search != null && search.hasFocus()) {
                             param.setResult(null);
                         }
@@ -223,11 +223,10 @@ public class AllAppsOverflowMod {
                     ((EditText) v).setText("");
                 }
             });
+            // The field sits at the bottom, within thumb reach, with the same gap at the bottom and sides
             LinearLayout.LayoutParams searchParams = new LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-            // Margins are set once laid out, so the visible gaps match BubbleInsets
-            searchParams.setMargins(fieldSide, fieldGap, fieldSide, 0);
-            root.addView(search, searchParams);
+            searchParams.setMargins(fieldSide, 0, fieldSide, fieldGap);
 
             GridView newGrid = new GridView(context);
             newGrid.setStretchMode(GridView.STRETCH_COLUMN_WIDTH);
@@ -239,26 +238,27 @@ public class AllAppsOverflowMod {
             newGrid.setClipChildren(false); // the divider draws over the empty cells of its row
             newGrid.setPadding(pad, pad, pad, pad);
             root.addView(newGrid, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
+            root.addView(search, searchParams);
 
-            // Start the grid at the vertical middle of the field, where the pill spans its full
+            // The grid ends at the vertical middle of the field, where the pill spans its full
             // width, so scrolled icons are cut behind the field instead of beside its rounded ends.
-            // The overlap goes in the field's bottom margin: LinearLayout ignores a negative margin
-            // on the weighted grid when measuring, which left the grid short of the window bottom.
+            // The overlap is the field's negative top margin (a negative margin on the weighted
+            // grid would be ignored by LinearLayout when measuring).
             search.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> {
                 try {
                     int overlap = (b - t) / 2;
-                    // Same visible gap on top and at the sides as every bubble window's top inset;
-                    // the side gap already includes the overflow container's horizontal padding
+                    // Same visible gap at the bottom and at the sides; the side gap already
+                    // includes the overflow container's horizontal padding
                     int gap = BubbleInsets.contentInset(v.getContext());
                     int sideMargin = Math.max(0, gap - containerPadding(v));
                     LinearLayout.LayoutParams params = (LinearLayout.LayoutParams) v.getLayoutParams();
-                    if (params.bottomMargin != -overlap || params.topMargin != gap
+                    if (params.topMargin != -overlap || params.bottomMargin != gap
                             || params.leftMargin != sideMargin || params.rightMargin != sideMargin) {
-                        params.bottomMargin = -overlap;
-                        params.topMargin = gap;
+                        params.topMargin = -overlap;
+                        params.bottomMargin = gap;
                         params.leftMargin = sideMargin;
                         params.rightMargin = sideMargin;
-                        newGrid.setPadding(pad, pad + overlap, pad, pad);
+                        newGrid.setPadding(pad, pad, pad, pad + overlap);
                         v.setLayoutParams(params);
                     }
                     updateSearchBackground(v);
@@ -269,8 +269,8 @@ public class AllAppsOverflowMod {
 
             parent.addView(root, parent.indexOfChild(recycler) + 1, layoutParamsFor(parent));
         }
-        final EditText searchView = (EditText) root.getChildAt(0);
-        final GridView gridView = (GridView) root.getChildAt(1);
+        final EditText searchView = searchOf(root);
+        final GridView gridView = gridOf(root);
 
         int columnWidth = dp(context, 88);
         int width = container.getWidth() > 0 ? container.getWidth() : context.getResources().getDisplayMetrics().widthPixels;
@@ -306,6 +306,8 @@ public class AllAppsOverflowMod {
                     @Override
                     public void onTextChanged(CharSequence s, int start, int before, int count) {
                         adapter.filter(s.toString());
+                        // Results grow upwards from the field: the best match is closest to the thumb
+                        gridView.setStackFromBottom(!s.toString().trim().isEmpty());
                     }
 
                     @Override
@@ -313,7 +315,7 @@ public class AllAppsOverflowMod {
                     }
                 });
                 searchView.setOnEditorActionListener((tv, actionId, event) -> {
-                    AppEntry first = adapter.firstEntry();
+                    AppEntry first = adapter.bestMatch();
                     if (first != null && actionId == EditorInfo.IME_ACTION_SEARCH) {
                         launchAsBubble(appContext, expandedViewManager, first.intent);
                         return true;
@@ -369,15 +371,29 @@ public class AllAppsOverflowMod {
     private static void refreshRecents(Object container) {
         try {
             View root = ((View) container).findViewWithTag(GRID_TAG);
-            if (!(root instanceof ViewGroup) || ((ViewGroup) root).getChildCount() < 2) return;
-            GridView grid = (GridView) ((ViewGroup) root).getChildAt(1);
-            if (!(grid.getAdapter() instanceof AppsAdapter)) return;
+            if (!(root instanceof ViewGroup)) return;
+            GridView grid = gridOf((ViewGroup) root);
+            if (grid == null || !(grid.getAdapter() instanceof AppsAdapter)) return;
             Object expandedViewManager = XposedHelpers.getObjectField(container, "mExpandedViewManager");
             ((AppsAdapter) grid.getAdapter()).setRecentPackages(
                     recentBubblePackages(expandedViewManager), grid.getNumColumns());
         } catch (Throwable t) {
             logE("AllAppsOverflowMod: failed to refresh the recent section", t);
         }
+    }
+
+    private static EditText searchOf(ViewGroup root) {
+        for (int i = 0; i < root.getChildCount(); i++) {
+            if (root.getChildAt(i) instanceof EditText) return (EditText) root.getChildAt(i);
+        }
+        return null;
+    }
+
+    private static GridView gridOf(ViewGroup root) {
+        for (int i = 0; i < root.getChildCount(); i++) {
+            if (root.getChildAt(i) instanceof GridView) return (GridView) root.getChildAt(i);
+        }
+        return null;
     }
 
     private static ViewGroup.LayoutParams layoutParamsFor(ViewGroup parent) {
@@ -526,7 +542,10 @@ public class AllAppsOverflowMod {
     static void refreshTheme(View container, boolean fromSystemUi) {
         try {
             View root = container.findViewWithTag(GRID_TAG);
-            if (!(root instanceof ViewGroup) || ((ViewGroup) root).getChildCount() < 2) return;
+            if (!(root instanceof ViewGroup)) return;
+            EditText search = searchOf((ViewGroup) root);
+            GridView grid = gridOf((ViewGroup) root);
+            if (search == null || grid == null) return;
             View expandedView = null;
             for (View v = container; v != null; v = v.getParent() instanceof View ? (View) v.getParent() : null) {
                 if (v.getClass().getName().endsWith(".BubbleExpandedView")) {
@@ -554,8 +573,7 @@ public class AllAppsOverflowMod {
                 if (windowContainer != null) windowContainer.setBackgroundColor(panel);
                 expandedView.invalidate();
             }
-            updateSearchBackground(((ViewGroup) root).getChildAt(0));
-            GridView grid = (GridView) ((ViewGroup) root).getChildAt(1);
+            updateSearchBackground(search);
             if (grid.getAdapter() instanceof AppsAdapter) {
                 ((AppsAdapter) grid.getAdapter()).notifyDataSetChanged();
             }
@@ -803,6 +821,7 @@ public class AllAppsOverflowMod {
         private final List<AppEntry> mAllEntries;
         private final List<AppEntry> mRecentEntries = new ArrayList<>();
         private final List<Object> mItems = new ArrayList<>();
+        private AppEntry mBestMatch;
 
         private int mColumns = 4;
         private String mQuery = "";
@@ -851,14 +870,26 @@ public class AllAppsOverflowMod {
             java.util.Set<String> recentPackages = new java.util.HashSet<>();
             for (AppEntry entry : mRecentEntries) recentPackages.add(packageOf(entry));
 
+            mBestMatch = null;
             if (!mQuery.isEmpty()) {
+                List<AppEntry> results = new ArrayList<>();
                 for (AppEntry entry : mRecentEntries) {
-                    if (entry.label.toLowerCase().contains(mQuery)) mItems.add(entry);
+                    if (entry.label.toLowerCase().contains(mQuery)) results.add(entry);
                 }
                 for (AppEntry entry : mAllEntries) {
                     if (!recentPackages.contains(packageOf(entry)) && entry.label.toLowerCase().contains(mQuery)) {
-                        mItems.add(entry);
+                        results.add(entry);
                     }
+                }
+                if (!results.isEmpty()) mBestMatch = results.get(0);
+                // Bottom-up: rank 1 at the bottom-left (next to the field), following ranks to the
+                // right and then on the rows above. Rows are laid out in reverse order and the last
+                // (partial) one is padded so every row stays aligned to the left.
+                int rows = (results.size() + mColumns - 1) / mColumns;
+                for (int row = rows - 1; row >= 0; row--) {
+                    int end = Math.min(results.size(), (row + 1) * mColumns);
+                    for (int i = row * mColumns; i < end; i++) mItems.add(results.get(i));
+                    padRow(EMPTY_APP);
                 }
             } else if (mRecentEntries.isEmpty()) {
                 mItems.addAll(mAllEntries);
@@ -880,7 +911,9 @@ public class AllAppsOverflowMod {
             return item instanceof AppEntry ? (AppEntry) item : null;
         }
 
-        AppEntry firstEntry() {
+        /** Best search result (bottom-left cell), or the first app when not searching. */
+        AppEntry bestMatch() {
+            if (mBestMatch != null) return mBestMatch;
             for (Object item : mItems) {
                 if (item instanceof AppEntry) return (AppEntry) item;
             }
