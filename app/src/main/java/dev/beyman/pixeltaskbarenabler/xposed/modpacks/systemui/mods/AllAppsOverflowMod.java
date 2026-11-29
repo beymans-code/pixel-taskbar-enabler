@@ -523,20 +523,36 @@ public class AllAppsOverflowMod {
      * background, search field, labels and divider. Stock code resolves some of them through
      * Resources that may not have the new uiMode yet, so this runs again a moment later too.
      */
-    static void refreshTheme(View container) {
+    static void refreshTheme(View container, boolean fromSystemUi) {
         try {
             View root = container.findViewWithTag(GRID_TAG);
             if (!(root instanceof ViewGroup) || ((ViewGroup) root).getChildCount() < 2) return;
-            int panel = stockPanelColor(container.getContext());
-            container.setBackgroundColor(panel);
-            // The expanded view's window container (BubbleExpandedView.mExpandedViewContainer)
+            View expandedView = null;
             for (View v = container; v != null; v = v.getParent() instanceof View ? (View) v.getParent() : null) {
                 if (v.getClass().getName().endsWith(".BubbleExpandedView")) {
-                    View windowContainer = (View) XposedHelpers.getObjectField(v, "mExpandedViewContainer");
-                    if (windowContainer != null) windowContainer.setBackgroundColor(panel);
-                    v.invalidate();
+                    expandedView = v;
                     break;
                 }
+            }
+            // First guess from the resources; later, the color SystemUI itself applies is the source
+            // of truth, as long as it matches the current mode (it can still be the old one)
+            int panel = stockPanelColor(container.getContext());
+            if (fromSystemUi && expandedView != null) {
+                try {
+                    XposedHelpers.callMethod(expandedView, "applyThemeAttrs");
+                    int applied = XposedHelpers.getIntField(expandedView, "mBackgroundColorFloating");
+                    boolean appliedIsDark = android.graphics.Color.luminance(applied) < 0.5f;
+                    if (appliedIsDark == isDark(container.getContext())) panel = applied;
+                } catch (Throwable t) {
+                    logE("AllAppsOverflowMod: failed to read the SystemUI panel color", t);
+                }
+            }
+            container.setBackgroundColor(panel);
+            if (expandedView != null) {
+                // The expanded view's window container (BubbleExpandedView.mExpandedViewContainer)
+                View windowContainer = (View) XposedHelpers.getObjectField(expandedView, "mExpandedViewContainer");
+                if (windowContainer != null) windowContainer.setBackgroundColor(panel);
+                expandedView.invalidate();
             }
             updateSearchBackground(((ViewGroup) root).getChildAt(0));
             GridView grid = (GridView) ((ViewGroup) root).getChildAt(1);
@@ -551,8 +567,8 @@ public class AllAppsOverflowMod {
 
     /** Refreshes now and once more after the configuration change has fully propagated. */
     static void scheduleThemeRefresh(View container) {
-        refreshTheme(container);
-        container.postDelayed(() -> refreshTheme(container), 300);
+        refreshTheme(container, false);
+        container.postDelayed(() -> refreshTheme(container, true), 300);
     }
 
     /** Material 3 onSurfaceVariant of the device theme, for the current light / dark mode. */
