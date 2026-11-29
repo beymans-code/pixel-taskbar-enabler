@@ -1,5 +1,11 @@
+**1.3.0**
+- Search field and "Recent bubbles" / "Other apps" sections in the all apps window
+- Frosted blur look for the all apps window
+- Apps open as bubbles at their final size and position
+- More bug fixes and improvements
+
 **1.2.0**
-- Fixed bubble dismiss position on the latest System UI
+- Fixed the bubble dismiss position on the latest System UI
 - Added all installed apps with search in the recent bubbles window
 - New setting to toggle the all-apps overflow
 
