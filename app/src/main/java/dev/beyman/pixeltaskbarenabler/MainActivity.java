@@ -285,6 +285,9 @@ public class MainActivity extends AppCompatActivity {
             prefsProtected.edit().putInt("last_shown_changelog_version", currentVersionCode).apply();
         }
 
+        // Latest GitHub release on top of the screen; also a quiet check for a newer one
+        new android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(this::loadWhatsNew, 1200);
+
         logManager = new LogManager(this, prefsProtected, prefsNormal);
 
         // Since logs view is not immediately available, we don't need to populate logTextView here.
@@ -1014,6 +1017,164 @@ public class MainActivity extends AppCompatActivity {
         dialog.show();
     }
 
+    // =========================================================================
+    // MARK: UPDATES (GitHub Releases)
+    // =========================================================================
+
+    private static final long UPDATE_CHECK_INTERVAL_MS = 6L * 60 * 60 * 1000;
+
+    private long lastWhatsNewLoad = 0L;
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        // Back in the app after a while: the repository may have new commits or a new release
+        if (lastWhatsNewLoad != 0L && System.currentTimeMillis() - lastWhatsNewLoad > 60_000L) loadWhatsNew();
+    }
+
+    /**
+     * Fills the "what's new on GitHub" section with the latest release and, when it is newer than
+     * the installed version, offers the update (the prompt itself is throttled like the quiet check).
+     */
+    private void loadWhatsNew() {
+        if (isFinishing() || isDestroyed()) return;
+        lastWhatsNewLoad = System.currentTimeMillis();
+        dev.beyman.pixeltaskbarenabler.utils.UpdateManager.fetchLatest(new dev.beyman.pixeltaskbarenabler.utils.UpdateManager.LatestCallback() {
+            @Override
+            public void onLatest(dev.beyman.pixeltaskbarenabler.utils.UpdateManager.Release release) {
+                if (isFinishing() || isDestroyed()) return;
+                boolean canUpdate = release.isNewerThanInstalled() && release.apkUrl != null;
+
+                ((TextView) findViewById(R.id.whats_new_version)).setText(getString(R.string.whats_new_version, release.versionName));
+                TextView subtitle = findViewById(R.id.whats_new_subtitle);
+                subtitle.setText(canUpdate
+                        ? getString(R.string.whats_new_update_available)
+                        : getString(R.string.whats_new_card_subtitle, dev.beyman.pixeltaskbarenabler.utils.WhatsNewSheet.PROFILE_USER));
+                subtitle.setTextColor(canUpdate
+                        ? MaterialColors.getColor(subtitle, androidx.appcompat.R.attr.colorPrimary)
+                        : MaterialColors.getColor(subtitle, com.google.android.material.R.attr.colorOnSurfaceVariant));
+                dev.beyman.pixeltaskbarenabler.utils.AvatarLoader.load(MainActivity.this,
+                        dev.beyman.pixeltaskbarenabler.utils.WhatsNewSheet.PROFILE_AVATAR_URL,
+                        findViewById(R.id.whats_new_avatar));
+
+                // Small card; tapping it opens the full release notes and recent activity
+                findViewById(R.id.card_whats_new).setOnClickListener(v -> {
+                    vibrate(v, VibrateType.VIRTUAL_KEY);
+                    dev.beyman.pixeltaskbarenabler.utils.WhatsNewSheet.show(MainActivity.this, release, () -> startUpdate(release));
+                });
+                findViewById(R.id.whats_new_header).setVisibility(View.VISIBLE);
+                findViewById(R.id.card_whats_new).setVisibility(View.VISIBLE);
+
+                // Quiet prompt: at most every 6 hours and not again for a postponed version
+                long now = System.currentTimeMillis();
+                if (canUpdate
+                        && now - prefsNormal.getLong("last_update_check", 0L) >= UPDATE_CHECK_INTERVAL_MS
+                        && prefsNormal.getInt("update_dismissed_version", 0) < release.versionCode) {
+                    prefsNormal.edit().putLong("last_update_check", now).apply();
+                    showUpdateDialog(release);
+                }
+            }
+
+            @Override
+            public void onError(Exception error) {
+                // Offline or rate limited: the section simply stays hidden
+            }
+        });
+    }
+
+    /** Looks for a newer GitHub release. Manual checks always answer; automatic ones stay quiet. */
+    private void checkForUpdates(boolean manual) {
+        if (isFinishing() || isDestroyed()) return;
+        long now = System.currentTimeMillis();
+        if (!manual && now - prefsNormal.getLong("last_update_check", 0L) < UPDATE_CHECK_INTERVAL_MS) return;
+        prefsNormal.edit().putLong("last_update_check", now).apply();
+
+        dev.beyman.pixeltaskbarenabler.utils.UpdateManager.checkForUpdate(new dev.beyman.pixeltaskbarenabler.utils.UpdateManager.CheckCallback() {
+            @Override
+            public void onUpdateAvailable(dev.beyman.pixeltaskbarenabler.utils.UpdateManager.Release release) {
+                if (isFinishing() || isDestroyed()) return;
+                // Automatic checks do not nag again about a version the user already postponed
+                if (!manual && prefsNormal.getInt("update_dismissed_version", 0) >= release.versionCode) return;
+                showUpdateDialog(release);
+            }
+
+            @Override
+            public void onUpToDate() {
+                if (manual) Toast.makeText(MainActivity.this, R.string.update_up_to_date, Toast.LENGTH_SHORT).show();
+            }
+
+            @Override
+            public void onError(Exception error) {
+                if (manual) Toast.makeText(MainActivity.this, R.string.update_check_failed, Toast.LENGTH_SHORT).show();
+            }
+        });
+    }
+
+    private void showUpdateDialog(dev.beyman.pixeltaskbarenabler.utils.UpdateManager.Release release) {
+        new com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
+                .setTitle(R.string.update_available_title)
+                .setMessage(getString(R.string.update_available_message, release.versionName, BuildConfig.VERSION_NAME))
+                .setPositiveButton(R.string.update_now, (d, w) -> startUpdate(release))
+                .setNegativeButton(R.string.update_later, (d, w) ->
+                        prefsNormal.edit().putInt("update_dismissed_version", release.versionCode).apply())
+                .show();
+    }
+
+    private void startUpdate(dev.beyman.pixeltaskbarenabler.utils.UpdateManager.Release release) {
+        if (!getPackageManager().canRequestPackageInstalls()) {
+            // First time: the user has to allow this app to install packages
+            Toast.makeText(this, R.string.update_allow_install, Toast.LENGTH_LONG).show();
+            startActivity(new Intent(android.provider.Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
+                    Uri.parse("package:" + getPackageName())));
+            return;
+        }
+
+        android.widget.LinearLayout content = new android.widget.LinearLayout(this);
+        content.setOrientation(android.widget.LinearLayout.VERTICAL);
+        int pad = (int) (24 * getResources().getDisplayMetrics().density);
+        content.setPadding(pad, pad, pad, pad / 2);
+        TextView label = new TextView(this);
+        label.setText(getString(R.string.update_downloading, 0));
+        content.addView(label);
+        com.google.android.material.progressindicator.LinearProgressIndicator bar =
+                new com.google.android.material.progressindicator.LinearProgressIndicator(this);
+        bar.setIndeterminate(false);
+        bar.setMax(100);
+        android.widget.LinearLayout.LayoutParams barParams = new android.widget.LinearLayout.LayoutParams(
+                android.widget.LinearLayout.LayoutParams.MATCH_PARENT,
+                android.widget.LinearLayout.LayoutParams.WRAP_CONTENT);
+        barParams.topMargin = pad / 2;
+        content.addView(bar, barParams);
+
+        androidx.appcompat.app.AlertDialog progress = new com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
+                .setTitle(R.string.update_available_title)
+                .setView(content)
+                .setCancelable(false)
+                .show();
+
+        dev.beyman.pixeltaskbarenabler.utils.UpdateManager.downloadAndInstall(this, release,
+                new dev.beyman.pixeltaskbarenabler.utils.UpdateManager.InstallCallback() {
+                    @Override
+                    public void onProgress(int percent) {
+                        bar.setProgress(percent);
+                        label.setText(getString(R.string.update_downloading, percent));
+                    }
+
+                    @Override
+                    public void onHandedToInstaller() {
+                        progress.dismiss();
+                    }
+
+                    @Override
+                    public void onError(Exception error) {
+                        progress.dismiss();
+                        Toast.makeText(MainActivity.this,
+                                getString(R.string.update_install_failed, String.valueOf(error.getMessage())),
+                                Toast.LENGTH_LONG).show();
+                    }
+                });
+    }
+
     @android.annotation.SuppressLint("InflateParams")
     private void showAboutBottomSheet() {
         com.google.android.material.bottomsheet.BottomSheetDialog dialog = new com.google.android.material.bottomsheet.BottomSheetDialog(this);
@@ -1023,6 +1184,12 @@ public class MainActivity extends AppCompatActivity {
             Intent intent = new Intent(Intent.ACTION_VIEW, Uri.parse("https://beyman.dev"));
             startActivity(intent);
             dialog.dismiss();
+        });
+
+        view.findViewById(R.id.btnCheckUpdates).setOnClickListener(v -> {
+            vibrate(v, VibrateType.VIRTUAL_KEY);
+            dialog.dismiss();
+            checkForUpdates(true);
         });
 
         view.findViewById(R.id.btnShowChangelog).setOnClickListener(v -> {

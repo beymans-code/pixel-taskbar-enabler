@@ -159,4 +159,34 @@
         - Primera versión estable
     </string>
 
+    <!-- Updates -->
+    <string name="whats_new_card_subtitle">%1$s · Toca para ver las novedades</string>
+    <string name="whats_new_update_available">Nueva versión disponible</string>
+    <string name="whats_new_sheet_changes">Novedades</string>
+    <string name="whats_new_activity">Actividad reciente</string>
+    <string name="whats_new_loading">Cargando…</string>
+    <string name="whats_new_activity_failed">No se pudo cargar la actividad</string>
+    <string name="whats_new_month_summary">%1$s · %2$s</string>
+    <plurals name="whats_new_commits">
+        <item quantity="one">%d commit</item>
+        <item quantity="other">%d commits</item>
+    </plurals>
+    <plurals name="whats_new_people">
+        <item quantity="one">%d persona</item>
+        <item quantity="other">%d personas</item>
+    </plurals>
+    <string name="whats_new_title">NOVEDADES EN GITHUB</string>
+    <string name="whats_new_version">Versión %1$s</string>
+    <string name="whats_new_view_github">Ver en GitHub</string>
+    <string name="update_check">Buscar actualizaciones</string>
+    <string name="update_available_title">Actualización disponible</string>
+    <string name="update_available_message">La versión %1$s está disponible (tienes la %2$s). ¿Descargarla e instalarla ahora?</string>
+    <string name="update_now">Actualizar</string>
+    <string name="update_later">Más tarde</string>
+    <string name="update_up_to_date">Tienes la última versión</string>
+    <string name="update_check_failed">No se pudo buscar actualizaciones</string>
+    <string name="update_downloading">Descargando actualización… %1$d%%</string>
+    <string name="update_allow_install">Permite que esta app instale actualizaciones y vuelve a intentarlo</string>
+    <string name="update_install_failed">No se pudo instalar la actualización: %1$s</string>
+
 </resources>

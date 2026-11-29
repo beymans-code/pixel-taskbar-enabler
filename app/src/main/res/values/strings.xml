@@ -151,4 +151,34 @@
         - Initial stable release
     </string>
 
+    <!-- Updates -->
+    <string name="whats_new_card_subtitle">%1$s · Tap to see what\'s new</string>
+    <string name="whats_new_update_available">New version available</string>
+    <string name="whats_new_sheet_changes">What\'s new</string>
+    <string name="whats_new_activity">Recent activity</string>
+    <string name="whats_new_loading">Loading…</string>
+    <string name="whats_new_activity_failed">Could not load the activity</string>
+    <string name="whats_new_month_summary">%1$s · %2$s</string>
+    <plurals name="whats_new_commits">
+        <item quantity="one">%d commit</item>
+        <item quantity="other">%d commits</item>
+    </plurals>
+    <plurals name="whats_new_people">
+        <item quantity="one">%d person</item>
+        <item quantity="other">%d people</item>
+    </plurals>
+    <string name="whats_new_title">WHAT\'S NEW ON GITHUB</string>
+    <string name="whats_new_version">Version %1$s</string>
+    <string name="whats_new_view_github">View on GitHub</string>
+    <string name="update_check">Check for updates</string>
+    <string name="update_available_title">Update available</string>
+    <string name="update_available_message">Version %1$s is available (you have %2$s). Download and install it now?</string>
+    <string name="update_now">Update</string>
+    <string name="update_later">Later</string>
+    <string name="update_up_to_date">You are on the latest version</string>
+    <string name="update_check_failed">Could not check for updates</string>
+    <string name="update_downloading">Downloading update… %1$d%%</string>
+    <string name="update_allow_install">Allow this app to install updates, then try again</string>
+    <string name="update_install_failed">Could not install the update: %1$s</string>
+
 </resources>
