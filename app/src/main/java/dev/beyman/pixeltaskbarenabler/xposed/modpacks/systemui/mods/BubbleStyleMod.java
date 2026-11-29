@@ -27,8 +27,10 @@ public class BubbleStyleMod {
     private static final String EXPANDED_VIEW = "com.android.wm.shell.bubbles.BubbleExpandedView";
     private static final String STACK_VIEW = "com.android.wm.shell.bubbles.BubbleStackView";
 
-    /** Low elevation: a tighter, less blurred shadow. */
-    private static final int ELEVATION_DP = 4;
+    /** Tight, not very blurred shadow, slightly offset downwards. */
+    private static final int SHADOW_BLUR_DP = 6;
+    private static final int SHADOW_OFFSET_DP = 2;
+    private static final int SHADOW_COLOR = 0x47000000;
     private static final int UNCLIP_LISTENER_TAG = 0x7f5e0001;
     private static final int SCRIM_BOOST_TAG = 0x7f5e0002;
     /** SystemUI animates the scrim up to this alpha (and lowers it proportionally while dragging). */
@@ -48,13 +50,77 @@ public class BubbleStyleMod {
 
     // ---------------------------------------------------------------- shadow
 
+    /**
+     * Soft shadow painted as the expanded view's background, around its window container. It is
+     * not an elevation shadow: elevating the container made the app's TaskView hole punch ignore
+     * the rounded outline, which showed square dark corners at the top of app bubbles.
+     */
+    private static final class ShadowDrawable extends Drawable {
+        private final View mExpandedView;
+        private final View mContainer;
+        private final android.graphics.Paint mPaint = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
+
+        ShadowDrawable(View expandedView, View container) {
+            mExpandedView = expandedView;
+            mContainer = container;
+            Context context = expandedView.getContext();
+            mPaint.setStyle(android.graphics.Paint.Style.FILL);
+            mPaint.setColor(0xFF000000);
+            mPaint.setShadowLayer(dp(context, SHADOW_BLUR_DP), 0, dp(context, SHADOW_OFFSET_DP), SHADOW_COLOR);
+        }
+
+        private int intField(String name) {
+            try {
+                return XposedHelpers.getIntField(mExpandedView, name);
+            } catch (Throwable t) {
+                return 0;
+            }
+        }
+
+        @Override
+        public void draw(android.graphics.Canvas canvas) {
+            if (mContainer.getVisibility() != View.VISIBLE || mContainer.getWidth() == 0) return;
+            float radius = 0f;
+            try {
+                radius = XposedHelpers.getFloatField(mExpandedView, "mCornerRadius");
+            } catch (Throwable ignored) {
+            }
+            float left = mContainer.getLeft() + mContainer.getTranslationX();
+            float top = mContainer.getTop() + mContainer.getTranslationY() + intField("mTopClip");
+            float right = left + mContainer.getWidth();
+            float bottom = mContainer.getTop() + mContainer.getTranslationY() + mContainer.getHeight()
+                    - intField("mBottomClip");
+            if (bottom <= top) return;
+            // Inset a little so the opaque shape stays hidden behind the rounded window
+            float inset = 1f;
+            canvas.drawRoundRect(left + inset, top + inset, right - inset, bottom - inset, radius, radius, mPaint);
+        }
+
+        @Override
+        public void setAlpha(int alpha) {
+            mPaint.setAlpha(alpha);
+        }
+
+        @Override
+        public void setColorFilter(android.graphics.ColorFilter colorFilter) {
+        }
+
+        @Override
+        public int getOpacity() {
+            return android.graphics.PixelFormat.TRANSLUCENT;
+        }
+    }
+
     private static void applyShadow(ViewGroup expandedView) {
         try {
             View container = (View) XposedHelpers.getObjectField(expandedView, "mExpandedViewContainer");
             if (container == null) return;
-            // The container already has a rounded outline provider, so elevation casts a matching shadow
-            int elevation = dp(expandedView.getContext(), ELEVATION_DP);
-            container.setElevation(elevation);
+            container.setElevation(0f);
+            if (!(expandedView.getBackground() instanceof ShadowDrawable)) {
+                expandedView.setBackground(new ShadowDrawable(expandedView, container));
+                // Redraw the shadow whenever the window container moves or resizes
+                container.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> expandedView.invalidate());
+            }
             unclipAncestors(expandedView);
             if (expandedView.getTag(UNCLIP_LISTENER_TAG) == null) {
                 // Ancestors only exist once attached, and may change when the view is re-added
@@ -71,27 +137,19 @@ public class BubbleStyleMod {
                 expandedView.addOnAttachStateChangeListener(listener);
                 expandedView.setTag(UNCLIP_LISTENER_TAG, listener);
             }
-
-            // The pointer is laid out before the container and overlaps it (mPointerOverlap): keep it
-            // above the elevated container, without a shadow of its own darkening the panel
-            View pointer = (View) XposedHelpers.getObjectField(expandedView, "mPointerView");
-            if (pointer != null) {
-                pointer.setElevation(elevation + 1);
-                pointer.setOutlineProvider(null);
-            }
         } catch (Throwable t) {
             log("BubbleStyleMod: applyShadow failed: " + t);
         }
     }
 
     /**
-     * The shadow is drawn outside the container bounds, so the expanded view and every ancestor up
-     * to the BubbleStackView (e.g. its mExpandedViewContainer, which has horizontal padding) must
-     * not clip it, otherwise its edges are cut.
+     * The shadow is drawn outside the expanded view bounds, so its ancestors up to the
+     * BubbleStackView (e.g. its mExpandedViewContainer, which has horizontal padding) must not clip
+     * it. The expanded view itself keeps its own clipping (the window content is unchanged).
      */
     private static void unclipAncestors(ViewGroup expandedView) {
         try {
-            View view = expandedView;
+            View view = expandedView.getParent() instanceof View ? (View) expandedView.getParent() : null;
             while (view instanceof ViewGroup) {
                 ViewGroup group = (ViewGroup) view;
                 group.setClipChildren(false);
@@ -104,6 +162,11 @@ public class BubbleStyleMod {
         }
     }
 
+    /** Redraws the shadow when the window is clipped (expand / collapse animations, IME). */
+    private static void invalidateShadow(View expandedView) {
+        if (expandedView.getBackground() instanceof ShadowDrawable) expandedView.invalidate();
+    }
+
     // ---------------------------------------------------------------- scrim
 
     /**
@@ -113,7 +176,7 @@ public class BubbleStyleMod {
     private static int scrimColor(Context context) {
         boolean dark = (context.getResources().getConfiguration().uiMode
                 & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES;
-        return context.getColor(dark ? android.R.color.system_accent1_600 : android.R.color.system_accent1_500);
+        return context.getColor(dark ? android.R.color.system_accent1_200 : android.R.color.system_accent1_800);
     }
 
     private static void setColor(View view, int color) {
@@ -187,6 +250,7 @@ public class BubbleStyleMod {
                 expandedViewClass.after("applyThemeAttrs").run(param -> applyShadow(param.getThisObject()));
                 // mStackView is only set once the expanded view is initialized
                 expandedViewClass.after("initialize").run(param -> unclipAncestors(param.getThisObject()));
+                expandedViewClass.after("onContainerClipUpdate").run(param -> invalidateShadow(param.getThisObject()));
             } else {
                 log("BubbleStyleMod: " + EXPANDED_VIEW + " not found");
             }
