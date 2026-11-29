@@ -40,6 +40,23 @@ public class ReverseBubbleLayoutMod {
     /** SystemUI's springs reset the scale during (un)expansion; re-check shortly after. */
     private static final long[] RECHECK_DELAYS_MS = {0L, 350L, 750L};
 
+    /** True once the hooks are installed (the all apps window relies on it for IME handling). */
+    static volatile boolean sApplied = false;
+    private static volatile long sIgnoreImeUntil = 0L;
+
+    /**
+     * Sizes and places bubbles as if the IME were already hidden for a short while. Used when an
+     * app is opened from the all apps search: the IME is closing, so the bubble must open at its
+     * final size instead of being sized for the IME and growing later.
+     */
+    static void ignoreImeFor(long durationMs) {
+        sIgnoreImeUntil = android.os.SystemClock.uptimeMillis() + durationMs;
+    }
+
+    private static boolean imeIgnored() {
+        return android.os.SystemClock.uptimeMillis() < sIgnoreImeUntil;
+    }
+
     private Context mContext;
 
     public ReverseBubbleLayoutMod(Context context) {
@@ -70,7 +87,7 @@ public class ReverseBubbleLayoutMod {
     /** Y (top) of the bubbles row when placed at the bottom, above the IME / navigation bar. */
     private static float bottomRowY(Object positioner) {
         Rect position = (Rect) XposedHelpers.getObjectField(positioner, "mPositionRect");
-        int ime = (Integer) XposedHelpers.callMethod(positioner, "getImeHeight");
+        int ime = imeIgnored() ? 0 : (Integer) XposedHelpers.callMethod(positioner, "getImeHeight");
         return position.bottom - ime - intField(positioner, "mBubbleSize") - intField(positioner, "mExpandedViewPadding");
     }
 
@@ -191,7 +208,9 @@ public class ReverseBubbleLayoutMod {
             if (stack == null || !XposedHelpers.getBooleanField(stack, "mIsExpanded")) return;
 
             boolean overflow = XposedHelpers.getBooleanField(expandedView, "mIsOverflow");
-            if (overflow) {
+            // While an app is being opened from the all apps window the IME is ignored: moving the
+            // overflow window for it would leave the container misplaced for the app bubble
+            if (overflow && !imeIgnored()) {
                 // Drop the IME bottom clip: the window itself is resized instead
                 ObjectAnimator clipAnim = (ObjectAnimator) XposedHelpers.getObjectField(animationController, "mBottomClipAnim");
                 if (clipAnim != null) clipAnim.cancel();
@@ -212,11 +231,36 @@ public class ReverseBubbleLayoutMod {
         }
     }
 
+    /**
+     * Puts the expanded view container where the bottom layout wants the selected app bubble
+     * (top of the usable area). Stack animations that were started while the previous window
+     * (e.g. the all apps window) was still selected can leave it somewhere else.
+     */
+    static void settleExpandedView(Object controller) {
+        try {
+            Object stack = XposedHelpers.getObjectField(controller, "mStackView");
+            if (stack == null || !XposedHelpers.getBooleanField(stack, "mIsExpanded")) return;
+            Object provider = XposedHelpers.getObjectField(stack, "mExpandedBubble");
+            if (provider == null || "Overflow".equals(XposedHelpers.callMethod(provider, "getKey"))) return;
+            Object positioner = XposedHelpers.getObjectField(stack, "mPositioner");
+            if (positioner == null || !isReversed(positioner)) return;
+            float y = (Float) XposedHelpers.callMethod(positioner, "getExpandedViewY", provider, 0f);
+            View container = (View) XposedHelpers.getObjectField(stack, "mExpandedViewContainer");
+            if (Math.abs(container.getTranslationY() - y) > 1f) {
+                log("settleExpandedView: translationY " + container.getTranslationY() + " -> " + y);
+                container.animate().translationY(y).setDuration(150).start();
+            }
+        } catch (Throwable t) {
+            log("settleExpandedView failed: " + t);
+        }
+    }
+
     // ---------------------------------------------------------------- hooks
 
     public void applyHooks() throws Throwable {
         ReflectedClass positionerClass = ReflectedClass.ofIfPossible(POSITIONER);
         ReflectedClass expandedViewClass = ReflectedClass.ofIfPossible(EXPANDED_VIEW);
+        sApplied = true;
         log("ReverseBubbleLayoutMod: positioner=" + (positionerClass.getClazz() != null)
                 + " expandedView=" + (expandedViewClass.getClazz() != null));
 

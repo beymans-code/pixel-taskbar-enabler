@@ -45,6 +45,8 @@ import dev.beyman.pixeltaskbarenabler.xposed.utils.toolkit.Logger;
  */
 public class AllAppsOverflowMod {
     private static final String TAG = "PTE-AllApps";
+    /** Larger than any field height: the drawable clamps it, giving a pill shape. */
+    private static final float SEARCH_FIELD_RADIUS = 1000f;
     private static final String GRID_TAG = "pte_all_apps_grid";
     private static final String CONTAINER_CLASS = "com.android.wm.shell.bubbles.BubbleOverflowContainerView";
 
@@ -204,7 +206,8 @@ public class AllAppsOverflowMod {
             // Final margins and radius from the start, so the field doesn't jump after the first layout
             int fieldGap = BubbleInsets.contentInset(context);
             int fieldSide = Math.max(0, fieldGap - parent.getPaddingLeft());
-            float fieldRadius = Math.max(0f, panelCornerRadius(container) - fieldGap);
+            // Fully rounded ends (GradientDrawable clamps the radius to half the field height)
+            float fieldRadius = SEARCH_FIELD_RADIUS;
             base.setCornerRadius(fieldRadius);
             base.setColor(0);
             GradientDrawable pill = new GradientDrawable();
@@ -309,7 +312,7 @@ public class AllAppsOverflowMod {
                 refreshRecents(container);
                 gridView.setOnItemClickListener((p, v, position, id) -> {
                     AppEntry entry = adapter.getEntry(position);
-                    if (entry != null) launchAsBubble(appContext, expandedViewManager, entry.intent);
+                    if (entry != null) launchAsBubble(gridView, appContext, expandedViewManager, entry.intent);
                 });
                 searchView.addTextChangedListener(new TextWatcher() {
                     @Override
@@ -330,7 +333,7 @@ public class AllAppsOverflowMod {
                 searchView.setOnEditorActionListener((tv, actionId, event) -> {
                     AppEntry first = adapter.bestMatch();
                     if (first != null && actionId == EditorInfo.IME_ACTION_SEARCH) {
-                        launchAsBubble(appContext, expandedViewManager, first.intent);
+                        launchAsBubble(gridView, appContext, expandedViewManager, first.intent);
                         return true;
                     }
                     return false;
@@ -440,11 +443,66 @@ public class AllAppsOverflowMod {
         return entries;
     }
 
+    private static boolean isImeVisible(Object controller) {
+        try {
+            Object stackView = XposedHelpers.getObjectField(controller, "mStackView");
+            Object positioner = stackView == null ? null : XposedHelpers.getObjectField(stackView, "mPositioner");
+            return positioner != null && XposedHelpers.getBooleanField(positioner, "mImeVisible");
+        } catch (Throwable t) {
+            return false;
+        }
+    }
+
+    /**
+     * Opens the app as a bubble. While the keyboard of the search field is open, BubblePositioner
+     * sizes new bubbles for the keyboard height and only grows them once it is gone, which shows
+     * as a late resize. So the keyboard is hidden first, and the bubble opens as soon as the
+     * system reports it hidden (with a timeout), at its final size and position.
+     */
+    private static void launchAsBubble(View anchor, Context context, Object expandedViewManager, Intent intent) {
+        Object controller;
+        try {
+            controller = XposedHelpers.getObjectField(expandedViewManager, "$controller");
+        } catch (Throwable t) {
+            openBubble(anchor, context, expandedViewManager, intent);
+            return;
+        }
+        if (!isImeVisible(controller)) {
+            openBubble(anchor, context, expandedViewManager, intent);
+            return;
+        }
+        try {
+            XposedHelpers.callMethod(controller, "hideCurrentInputMethod");
+        } catch (Throwable t) {
+            logE("AllAppsOverflowMod: failed to hide the keyboard", t);
+        }
+        if (ReverseBubbleLayoutMod.sApplied) {
+            // The bottom layout owns the sizing: make it ignore the closing keyboard and open now
+            ReverseBubbleLayoutMod.ignoreImeFor(1500);
+            log("AllAppsOverflowMod: opening bubble ignoring the closing keyboard");
+            openBubble(anchor, context, expandedViewManager, intent);
+            return;
+        }
+        final long deadline = android.os.SystemClock.uptimeMillis() + 700;
+        final Object finalController = controller;
+        anchor.post(new Runnable() {
+            @Override
+            public void run() {
+                if (isImeVisible(finalController) && android.os.SystemClock.uptimeMillis() < deadline) {
+                    anchor.postDelayed(this, 16);
+                    return;
+                }
+                // One more beat so the stack applies its own "keyboard hidden" layout first
+                anchor.postDelayed(() -> openBubble(anchor, context, expandedViewManager, intent), 50);
+            }
+        });
+    }
+
     /**
      * Opens the app as a bubble through BubbleController, falling back to a regular launch
      * when the SystemUI internals differ from the expected ones.
      */
-    private static void launchAsBubble(Context context, Object expandedViewManager, Intent intent) {
+    private static void openBubble(View anchor, Context context, Object expandedViewManager, Intent intent) {
         try {
             Object controller = XposedHelpers.getObjectField(expandedViewManager, "$controller");
             Object bubbleData = XposedHelpers.getObjectField(controller, "mBubbleData");
@@ -480,6 +538,11 @@ public class AllAppsOverflowMod {
             Object[] args = new Object[expand.getParameterTypes().length];
             args[0] = bubble;
             expand.invoke(controller, args);
+            // Re-check the window position while the selection and the keyboard settle
+            final Object finalController = controller;
+            for (long delay : new long[]{60, 200, 450, 900, 1600}) {
+                anchor.postDelayed(() -> ReverseBubbleLayoutMod.settleExpandedView(finalController), delay);
+            }
         } catch (Throwable t) {
             logE("AllAppsOverflowMod: bubble launch failed, starting normally", t);
             try {
@@ -504,7 +567,7 @@ public class AllAppsOverflowMod {
         if (base.getColor() == null || base.getColor().getDefaultColor() != color) {
             base.setColor(color);
         }
-        float radius = Math.max(0f, panelCornerRadius(search) - BubbleInsets.contentInset(search.getContext()));
+        float radius = SEARCH_FIELD_RADIUS;
         if (base.getCornerRadius() != radius) {
             base.setCornerRadius(radius);
             pill.setCornerRadius(radius);
@@ -534,9 +597,6 @@ public class AllAppsOverflowMod {
 
     /** Stock bubble panel color (primary_dark_device_default_settings) for the current mode. */
     private static int stockPanelColor(Context context) {
-        Context modeContext = currentModeContext(context);
-        int id = modeContext.getResources().getIdentifier("primary_dark_device_default_settings", "color", "android");
-        if (id != 0) return modeContext.getColor(id);
         return context.getColor(isDark(context) ? android.R.color.system_surface_container_dark
                 : android.R.color.system_surface_container_light);
     }
@@ -569,7 +629,7 @@ public class AllAppsOverflowMod {
             // First guess from the resources; later, the color SystemUI itself applies is the source
             // of truth, as long as it matches the current mode (it can still be the old one)
             int panel = stockPanelColor(container.getContext());
-            if (fromSystemUi && expandedView != null) {
+            if (expandedView != null) {
                 try {
                     XposedHelpers.callMethod(expandedView, "applyThemeAttrs");
                     int applied = XposedHelpers.getIntField(expandedView, "mBackgroundColorFloating");
@@ -676,11 +736,13 @@ public class AllAppsOverflowMod {
             Object blur = container.getTag(BLUR_TAG);
             if (!(blur instanceof Drawable) || container.getBackground() != blur) return;
             Drawable drawable = (Drawable) blur;
-            float alpha = 1f;
+            // The collapse / expand animations fade and hide BubbleStackView.mExpandedViewContainer,
+            // which is an ancestor of the expanded view: every ancestor up to the window root counts
+            float alpha = container.isAttachedToWindow() ? 1f : 0f;
             View expandedView = expandedViewOf(container);
             for (View v = container; v != null; v = v.getParent() instanceof View ? (View) v.getParent() : null) {
                 alpha *= v.getAlpha();
-                if (v == expandedView) break;
+                if (v.getVisibility() != View.VISIBLE) alpha = 0f;
             }
             int alpha255 = Math.round(Math.max(0f, Math.min(1f, alpha)) * 255);
             if (drawable.getAlpha() != alpha255) drawable.setAlpha(alpha255);
@@ -730,6 +792,12 @@ public class AllAppsOverflowMod {
 
             @Override
             public void onViewDetachedFromWindow(View v) {
+                // Never leave a blur region behind once the window is gone
+                Object blur = v.getTag(BLUR_TAG);
+                if (blur instanceof Drawable) {
+                    ((Drawable) blur).setAlpha(0);
+                    ((Drawable) blur).setBounds(0, 0, 0, 0);
+                }
             }
         });
         if (container.isAttachedToWindow()) addBlurSync(container);
@@ -944,6 +1012,57 @@ public class AllAppsOverflowMod {
         }
     }
 
+    private static boolean isSpanish() {
+        return java.util.Locale.getDefault().getLanguage().equals("es");
+    }
+
+    /**
+     * Section title ("Recent" / "All apps"): a cell in the first column that draws its text from
+     * the left edge of the grid, over the empty cells of its row (like the divider).
+     */
+    private static final class HeaderCell extends View {
+        private final android.graphics.Paint mPaint = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
+        private String mText = "";
+
+        HeaderCell(Context context) {
+            super(context);
+            mPaint.setTextSize(TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, 14,
+                    context.getResources().getDisplayMetrics()));
+            mPaint.setTypeface(android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL));
+            setMinimumHeight(headerRowHeight(context));
+        }
+
+        static int headerRowHeight(Context context) {
+            return dp(context, 36);
+        }
+
+        void setText(String text) {
+            if (!text.equals(mText)) {
+                mText = text;
+                invalidate();
+            }
+        }
+
+        @Override
+        protected void onDraw(android.graphics.Canvas canvas) {
+            mPaint.setColor(onSurfaceVariant(getContext()));
+            View grid = getParent() instanceof View ? (View) getParent() : this;
+            // Same left edge as the first column of icons, plus a small inset
+            float startX = grid.getPaddingLeft() + dp(getContext(), 12) - getLeft();
+            android.graphics.Paint.FontMetrics fm = mPaint.getFontMetrics();
+            float baseline = getHeight() / 2f - (fm.ascent + fm.descent) / 2f + dp(getContext(), 4);
+            canvas.drawText(mText, startX, baseline, mPaint);
+        }
+    }
+
+    private static final class Header {
+        final String text;
+
+        Header(String text) {
+            this.text = text;
+        }
+    }
+
     /**
      * Apps grid with an optional "recent bubbles" section on top, then a divider row and the rest
      * of the apps (recent ones are not repeated). GridView takes each row's height from one of its
@@ -974,6 +1093,9 @@ public class AllAppsOverflowMod {
         private static final int TYPE_DIVIDER = 1;
         private static final int TYPE_EMPTY_DIVIDER = 2;
         private static final int TYPE_EMPTY_APP = 3;
+        private static final int TYPE_HEADER = 4;
+        private static final int TYPE_EMPTY_HEADER = 5;
+        private static final Object EMPTY_HEADER = new Object();
         private static final Object DIVIDER = new Object();
         private static final Object EMPTY_DIVIDER = new Object();
         private static final Object EMPTY_APP = new Object();
@@ -1053,12 +1175,20 @@ public class AllAppsOverflowMod {
                     padRow(EMPTY_APP);
                 }
             } else if (mRecentEntries.isEmpty()) {
+                mItems.add(new Header(isSpanish() ? "Todas las apps" : "All apps"));
+                padRow(EMPTY_HEADER);
                 mItems.addAll(mAllEntries);
             } else {
+                // Apps recently opened as bubbles (active + dismissed ones), most recent first
+                mItems.add(new Header(isSpanish() ? "Burbujas recientes" : "Recent bubbles"));
+                padRow(EMPTY_HEADER);
                 mItems.addAll(mRecentEntries);
                 padRow(EMPTY_APP);
                 mItems.add(DIVIDER);
                 padRow(EMPTY_DIVIDER);
+                // Every other installed app: the recent ones above are not repeated here
+                mItems.add(new Header(isSpanish() ? "Otras apps" : "Other apps"));
+                padRow(EMPTY_HEADER);
                 for (AppEntry entry : mAllEntries) {
                     if (!recentPackages.contains(packageOf(entry))) mItems.add(entry);
                 }
@@ -1098,7 +1228,7 @@ public class AllAppsOverflowMod {
 
         @Override
         public int getViewTypeCount() {
-            return 4;
+            return 6;
         }
 
         @Override
@@ -1107,6 +1237,8 @@ public class AllAppsOverflowMod {
             if (item == DIVIDER) return TYPE_DIVIDER;
             if (item == EMPTY_DIVIDER) return TYPE_EMPTY_DIVIDER;
             if (item == EMPTY_APP) return TYPE_EMPTY_APP;
+            if (item instanceof Header) return TYPE_HEADER;
+            if (item == EMPTY_HEADER) return TYPE_EMPTY_HEADER;
             return TYPE_APP;
         }
 
@@ -1125,6 +1257,17 @@ public class AllAppsOverflowMod {
             int type = getItemViewType(position);
             if (type == TYPE_DIVIDER) {
                 return convertView != null ? convertView : new DividerCell(mContext);
+            }
+            if (type == TYPE_HEADER) {
+                HeaderCell cell = convertView instanceof HeaderCell ? (HeaderCell) convertView : new HeaderCell(mContext);
+                cell.setText(((Header) mItems.get(position)).text);
+                return cell;
+            }
+            if (type == TYPE_EMPTY_HEADER) {
+                if (convertView != null) return convertView;
+                View filler = new View(mContext);
+                filler.setMinimumHeight(HeaderCell.headerRowHeight(mContext));
+                return filler;
             }
             if (type == TYPE_EMPTY_DIVIDER) {
                 if (convertView != null) return convertView;
