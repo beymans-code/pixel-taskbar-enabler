@@ -2,7 +2,6 @@ package dev.beyman.pixeltaskbarenabler.xposed.modpacks.systemui.mods;
 
 import android.content.Context;
 import android.content.res.Configuration;
-import android.graphics.Rect;
 import android.graphics.drawable.ColorDrawable;
 import android.graphics.drawable.Drawable;
 import android.util.Log;
@@ -21,15 +20,12 @@ import dev.beyman.pixeltaskbarenabler.xposed.utils.toolkit.Logger;
  *     <li>A drop shadow around every expanded window.</li>
  *     <li>The backdrop (scrim) behind the expanded stack is tinted with the system accent color
  *     instead of plain black. SystemUI still animates the scrim alpha.</li>
- *     <li>App bubbles get the same top inset as the all apps window ({@link BubbleInsets}) as a
- *     caption bar inset, so the app content (e.g. a search bar) isn't glued to the top edge.</li>
  * </ul>
  */
 public class BubbleStyleMod {
     private static final String TAG = "PTE-Bubble";
     private static final String EXPANDED_VIEW = "com.android.wm.shell.bubbles.BubbleExpandedView";
     private static final String STACK_VIEW = "com.android.wm.shell.bubbles.BubbleStackView";
-    private static final String TASK_VIEW_TASK_CONTROLLER = "com.android.wm.shell.taskview.TaskViewTaskController";
 
     /** Low elevation: a tighter, less blurred shadow. */
     private static final int ELEVATION_DP = 4;
@@ -180,48 +176,6 @@ public class BubbleStyleMod {
         }
     }
 
-    // ---------------------------------------------------------------- app top inset
-
-    /**
-     * Gives app bubbles the shared top inset as a caption bar inset of the task, the same way
-     * SystemUI does for windows with a caption: the app keeps drawing its own background up to the
-     * window edge and only moves its content down (apps that ignore insets look as before).
-     * TaskView.mCaptionInsets stays null, so touches in that area still reach the app.
-     */
-    private static void applyCaptionInset(ViewGroup expandedView) {
-        try {
-            if (XposedHelpers.getBooleanField(expandedView, "mIsOverflow")) return;
-            View taskView = (View) XposedHelpers.getObjectField(expandedView, "mTaskView");
-            if (taskView == null) return;
-            Object controller = XposedHelpers.getObjectField(taskView, "mTaskViewTaskController");
-            if (controller == null) return;
-            int inset = BubbleInsets.contentInset(expandedView.getContext());
-            // Only the height is used: Insets.of(0, rect.height(), 0, 0)
-            XposedHelpers.callMethod(controller, "setCaptionInsets", new Rect(0, 0, 0, inset));
-        } catch (Throwable t) {
-            log("BubbleStyleMod: applyCaptionInset failed: " + t);
-        }
-    }
-
-    /**
-     * resetTaskInfo() clears the caption insets when the task vanishes; a relaunched task reuses
-     * the same TaskView without going through initialize(), so restore the inset when it appears.
-     */
-    private static void restoreCaptionInset(Object controller) {
-        try {
-            if (XposedHelpers.getObjectField(controller, "mCaptionInsets") != null) return;
-            View taskView = (View) XposedHelpers.getObjectField(controller, "mTaskViewBase");
-            if (taskView == null || !(taskView.getParent() instanceof View)) return;
-            Object expandedView = ((View) taskView.getParent()).getParent();
-            if (expandedView == null || !expandedView.getClass().getName().endsWith(".BubbleExpandedView")) return;
-            if (XposedHelpers.getBooleanField(expandedView, "mIsOverflow")) return;
-            int inset = BubbleInsets.contentInset(taskView.getContext());
-            XposedHelpers.callMethod(controller, "setCaptionInsets", new Rect(0, 0, 0, inset));
-        } catch (Throwable t) {
-            log("BubbleStyleMod: restoreCaptionInset failed: " + t);
-        }
-    }
-
     // ---------------------------------------------------------------- hooks
 
     public void applyHooks() {
@@ -233,10 +187,6 @@ public class BubbleStyleMod {
                 expandedViewClass.after("applyThemeAttrs").run(param -> applyShadow(param.getThisObject()));
                 // mStackView is only set once the expanded view is initialized
                 expandedViewClass.after("initialize").run(param -> unclipAncestors(param.getThisObject()));
-                // Shared top inset for app bubbles (initialize() resets the caption insets to null)
-                expandedViewClass.after("initialize").run(param -> applyCaptionInset(param.getThisObject()));
-                ReflectedClass.ofIfPossible(TASK_VIEW_TASK_CONTROLLER).after("onTaskAppeared").run(param ->
-                        restoreCaptionInset(param.thisObject));
             } else {
                 log("BubbleStyleMod: " + EXPANDED_VIEW + " not found");
             }

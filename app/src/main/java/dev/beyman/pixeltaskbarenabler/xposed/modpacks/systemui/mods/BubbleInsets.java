@@ -3,9 +3,9 @@ package dev.beyman.pixeltaskbarenabler.xposed.modpacks.systemui.mods;
 import android.content.Context;
 import android.util.TypedValue;
 
-/** Insets shared by every bubble window, so app bubbles and the all apps window look the same. */
+/** Insets of the all apps bubble window. */
 public final class BubbleInsets {
-    /** Gap between the top edge of a bubble window and its content (also the all apps field gaps). */
+    /** Gap between the all apps window edges (top and sides) and its search field. */
     public static final int CONTENT_INSET_DP = 16;
 
     private BubbleInsets() {
