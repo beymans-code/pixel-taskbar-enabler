@@ -88,6 +88,18 @@ public class AllAppsOverflowMod {
         controllerClass.after("onConfigurationChanged").run(param -> refreshFromController(param.thisObject));
         controllerClass.after("onThemeChanged").run(param -> refreshFromController(param.thisObject));
 
+        ReflectedClass.ofIfPossible("com.android.wm.shell.bubbles.BubbleExpandedView").after("applyThemeAttrs").run(param -> {
+            try {
+                if (!XposedHelpers.getBooleanField(param.thisObject, "mIsOverflow")) return;
+                Object overflowView = XposedHelpers.getObjectField(param.thisObject, "mOverflowView");
+                if (overflowView instanceof View && ((View) overflowView).findViewWithTag(GRID_TAG) != null) {
+                    applyPanelBackground((View) overflowView);
+                }
+            } catch (Throwable t) {
+                logE("AllAppsOverflowMod: failed to keep the panel background", t);
+            }
+        });
+
         ReflectedClass containerClass = ReflectedClass.ofIfPossible(CONTAINER_CLASS);
         if (containerClass.getClazz() == null) {
             logE("AllAppsOverflowMod: " + CONTAINER_CLASS + " not found", null);
@@ -277,6 +289,7 @@ public class AllAppsOverflowMod {
         gridView.setNumColumns(Math.max(3, width / columnWidth));
 
         hideOriginalContent(container);
+        refreshTheme(container, false);
         root.setVisibility(View.VISIBLE);
 
         final Object expandedViewManager = XposedHelpers.getObjectField(container, "mExpandedViewManager");
@@ -487,7 +500,7 @@ public class AllAppsOverflowMod {
         LayerDrawable layers = (LayerDrawable) search.getBackground();
         GradientDrawable base = (GradientDrawable) layers.getDrawable(0);
         GradientDrawable pill = (GradientDrawable) layers.getDrawable(1);
-        int color = panelColor(search);
+        int color = pill.getColor() != null ? (pill.getColor().getDefaultColor() | 0xFF000000) : panelColor(search);
         if (base.getColor() == null || base.getColor().getDefaultColor() != color) {
             base.setColor(color);
         }
@@ -566,13 +579,8 @@ public class AllAppsOverflowMod {
                     logE("AllAppsOverflowMod: failed to read the SystemUI panel color", t);
                 }
             }
-            container.setBackgroundColor(panel);
-            if (expandedView != null) {
-                // The expanded view's window container (BubbleExpandedView.mExpandedViewContainer)
-                View windowContainer = (View) XposedHelpers.getObjectField(expandedView, "mExpandedViewContainer");
-                if (windowContainer != null) windowContainer.setBackgroundColor(panel);
-                expandedView.invalidate();
-            }
+            container.setTag(PANEL_COLOR_TAG, panel);
+            applyPanelBackground(container);
             updateSearchBackground(search);
             if (grid.getAdapter() instanceof AppsAdapter) {
                 ((AppsAdapter) grid.getAdapter()).notifyDataSetChanged();
@@ -580,6 +588,106 @@ public class AllAppsOverflowMod {
             grid.invalidateViews();
         } catch (Throwable t) {
             logE("AllAppsOverflowMod: failed to refresh the theme", t);
+        }
+    }
+
+    private static final int BLUR_TAG = 0x7f5e0003;
+    private static final int PANEL_COLOR_TAG = 0x7f5e0004;
+    private static final int BLUR_LISTENER_TAG = 0x7f5e0005;
+    /** Blur radius of what is behind the all apps window. */
+    private static final int BLUR_RADIUS_DP = 30;
+    /** Opacity of the theme colored tint over the blur (0-255). */
+    private static final int BLUR_TINT_ALPHA = 0xCC;
+
+    private static View expandedViewOf(View container) {
+        for (View v = container; v != null; v = v.getParent() instanceof View ? (View) v.getParent() : null) {
+            if (v.getClass().getName().endsWith(".BubbleExpandedView")) return v;
+        }
+        return null;
+    }
+
+    private static boolean isBlurEnabled(Context context) {
+        try {
+            android.view.WindowManager wm = context.getSystemService(android.view.WindowManager.class);
+            return wm != null && wm.isCrossWindowBlurEnabled();
+        } catch (Throwable t) {
+            return false;
+        }
+    }
+
+    /**
+     * Android 17 style frosted panel: the content behind the bubble window, blurred
+     * (ViewRootImpl.createBackgroundBlurDrawable(), as SystemUI's own dialogs do), under a
+     * translucent tint of the panel color. Falls back to the opaque panel color when cross-window
+     * blur is off (e.g. battery saver) or the view isn't attached yet.
+     */
+    static void applyPanelBackground(View container) {
+        try {
+            Object stored = container.getTag(PANEL_COLOR_TAG);
+            int panel = stored instanceof Integer ? (Integer) stored : stockPanelColor(container.getContext());
+            View expandedView = expandedViewOf(container);
+            float radius = expandedView != null ? XposedHelpers.getFloatField(expandedView, "mCornerRadius") : 0f;
+
+            boolean blurred = false;
+            Object viewRoot = XposedHelpers.callMethod(container, "getViewRootImpl");
+            if (viewRoot != null && isBlurEnabled(container.getContext())) {
+                Object blur = container.getTag(BLUR_TAG);
+                // A blur drawable belongs to one ViewRootImpl: recreate it if the window changed
+                if (!(blur instanceof Drawable) || container.getTag(BLUR_TAG + 0x100) != viewRoot) {
+                    blur = XposedHelpers.callMethod(viewRoot, "createBackgroundBlurDrawable");
+                    container.setTag(BLUR_TAG, blur);
+                    container.setTag(BLUR_TAG + 0x100, viewRoot);
+                }
+                XposedHelpers.callMethod(blur, "setBlurRadius", dp(container.getContext(), BLUR_RADIUS_DP));
+                XposedHelpers.callMethod(blur, "setCornerRadius", radius);
+                XposedHelpers.callMethod(blur, "setColor", (panel & 0x00FFFFFF) | (BLUR_TINT_ALPHA << 24));
+                if (container.getBackground() != blur) container.setBackground((Drawable) blur);
+                blurred = true;
+            }
+            if (!blurred) container.setBackgroundColor(panel);
+
+            if (expandedView != null) {
+                // The expanded view's window container (BubbleExpandedView.mExpandedViewContainer)
+                // is painted by SystemUI with the opaque panel color: keep it clear when blurred
+                View windowContainer = (View) XposedHelpers.getObjectField(expandedView, "mExpandedViewContainer");
+                if (windowContainer != null) {
+                    if (blurred) windowContainer.setBackground(null);
+                    else windowContainer.setBackgroundColor(panel);
+                }
+                expandedView.invalidate();
+            }
+            watchBlur(container);
+        } catch (Throwable t) {
+            logE("AllAppsOverflowMod: failed to apply the panel background", t);
+            try {
+                container.setBackgroundColor(stockPanelColor(container.getContext()));
+            } catch (Throwable ignored) {
+            }
+        }
+    }
+
+    /** Re-applies the background when attached (blur needs a ViewRootImpl) or blur is toggled. */
+    private static void watchBlur(View container) {
+        if (container.getTag(BLUR_LISTENER_TAG) != null) return;
+        container.setTag(BLUR_LISTENER_TAG, Boolean.TRUE);
+        container.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener() {
+            @Override
+            public void onViewAttachedToWindow(View v) {
+                v.post(() -> applyPanelBackground(v));
+            }
+
+            @Override
+            public void onViewDetachedFromWindow(View v) {
+            }
+        });
+        try {
+            android.view.WindowManager wm = container.getContext().getSystemService(android.view.WindowManager.class);
+            if (wm != null) {
+                wm.addCrossWindowBlurEnabledListener(container::post,
+                        enabled -> applyPanelBackground(container));
+            }
+        } catch (Throwable t) {
+            logE("AllAppsOverflowMod: failed to watch the cross-window blur state", t);
         }
     }
 

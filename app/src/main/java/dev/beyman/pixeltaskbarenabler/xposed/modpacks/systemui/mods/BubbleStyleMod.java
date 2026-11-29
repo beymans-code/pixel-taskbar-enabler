@@ -91,9 +91,15 @@ public class BubbleStyleMod {
             float bottom = mContainer.getTop() + mContainer.getTranslationY() + mContainer.getHeight()
                     - intField("mBottomClip");
             if (bottom <= top) return;
-            // Inset a little so the opaque shape stays hidden behind the rounded window
+            // Only the shadow around the window is painted: the window area itself is clipped out,
+            // so a translucent (blurred) window doesn't show the shape casting the shadow
             float inset = 1f;
+            android.graphics.Path window = new android.graphics.Path();
+            window.addRoundRect(left, top, right, bottom, radius, radius, android.graphics.Path.Direction.CW);
+            int save = canvas.save();
+            canvas.clipOutPath(window);
             canvas.drawRoundRect(left + inset, top + inset, right - inset, bottom - inset, radius, radius, mPaint);
+            canvas.restoreToCount(save);
         }
 
         @Override
