@@ -125,7 +125,11 @@
     <string name="error_root_denied">Error: Root permissions denied.</string>
     <!-- Changelog -->
     <string name="changelog_title">Changelog</string>
-    <string name="changelog_text">1.4.0\n
+    <string name="changelog_text">1.4.1\n
+        - Added an icon to the check for updates button\n
+        - Minor UI improvements\n
+        \n
+        1.4.0\n
         - The app now checks GitHub for new versions and can update itself\n
         - New \"What\'s new on GitHub\" section with the release notes and a live commit timeline\n
         - GitHub profile and author avatars that stay up to date\n

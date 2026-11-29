@@ -132,7 +132,11 @@
     <string name="error_root_denied">Error: Permisos Root no concedidos.</string>
     <!-- Changelog -->
     <string name="changelog_title">Registro de Cambios</string>
-    <string name="changelog_text">1.4.0\n
+    <string name="changelog_text">1.4.1\n
+        - Se agregó un icono al botón de buscar actualizaciones\n
+        - Mejoras menores de interfaz\n
+        \n
+        1.4.0\n
         - La app ahora busca nuevas versiones en GitHub y puede actualizarse sola\n
         - Nueva sección «Novedades en GitHub» con las notas de la versión y una línea de tiempo de commits en vivo\n
         - Avatares de tu perfil de GitHub y de los autores, siempre actualizados\n

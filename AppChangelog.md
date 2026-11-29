@@ -1,3 +1,7 @@
+**1.4.1**
+- Added an icon to the check for updates button
+- Minor UI improvements
+
 **1.4.0**
 - The app now checks GitHub for new versions and can update itself
 - New "What's new on GitHub" section with the release notes and a live commit timeline
