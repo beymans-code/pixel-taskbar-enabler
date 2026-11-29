@@ -175,11 +175,15 @@ public class AllAppsOverflowMod {
             // behind the field never shows through it. Colors are Material 3 roles, see applySearchColors()
             GradientDrawable base = new GradientDrawable();
             base.setShape(GradientDrawable.RECTANGLE);
-            base.setCornerRadius(dp(context, 28));
+            // Final margins and radius from the start, so the field doesn't jump after the first layout
+            int fieldGap = BubbleInsets.contentInset(context);
+            int fieldSide = Math.max(0, fieldGap - parent.getPaddingLeft());
+            float fieldRadius = Math.max(0f, panelCornerRadius(container) - fieldGap);
+            base.setCornerRadius(fieldRadius);
             base.setColor(0);
             GradientDrawable pill = new GradientDrawable();
             pill.setShape(GradientDrawable.RECTANGLE);
-            pill.setCornerRadius(dp(context, 28));
+            pill.setCornerRadius(fieldRadius);
             pill.setColor((textColor & 0x00FFFFFF) | 0x24000000);
             search.setBackground(new LayerDrawable(new Drawable[]{base, pill}));
             // Drawn above the grid (which slides under it), without casting a shadow
@@ -208,14 +212,14 @@ public class AllAppsOverflowMod {
             LinearLayout.LayoutParams searchParams = new LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
             // Margins are set once laid out, so the visible gaps match BubbleInsets
-            searchParams.setMargins(pad, pad, pad, 0);
+            searchParams.setMargins(fieldSide, fieldGap, fieldSide, 0);
             root.addView(search, searchParams);
 
             GridView newGrid = new GridView(context);
             newGrid.setStretchMode(GridView.STRETCH_COLUMN_WIDTH);
             newGrid.setVerticalScrollBarEnabled(false);
             newGrid.setClipToPadding(false);
-            newGrid.setClipChildren(false); // section titles overflow into the empty cells of their row
+            newGrid.setClipChildren(false); // the divider draws over the empty cells of its row
             newGrid.setPadding(pad, pad, pad, pad);
             root.addView(newGrid, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
 
@@ -628,40 +632,53 @@ public class AllAppsOverflowMod {
         }
     }
 
-    /** Grid cell for a section title; the title may overflow into the empty cells of its row. */
-    private static final class HeaderCell extends FrameLayout {
-        HeaderCell(Context context) {
+    /**
+     * Separator between the recent and the all apps sections, like Pixel Launcher's AppsDividerView:
+     * a 128dp x 2dp rounded line with 8dp vertical margins, in the drag handle color
+     * (onSurfaceVariant), centered on the grid. The cell sits in the first column and draws over
+     * the empty cells of its row.
+     */
+    private static final class DividerCell extends View {
+        private final android.graphics.Paint mPaint = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
+        private final int mLineWidth;
+        private final int mLineHeight;
+
+        DividerCell(Context context) {
             super(context);
-            setClipChildren(false);
+            mLineWidth = dp(context, 128);
+            mLineHeight = dp(context, 2);
+            setMinimumHeight(dividerRowHeight(context));
+        }
+
+        static int dividerRowHeight(Context context) {
+            return dp(context, 2) + dp(context, 8) * 2;
         }
 
         @Override
-        protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
-            View title = getChildAt(0);
-            title.measure(MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED),
-                    MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED));
-            setMeasuredDimension(MeasureSpec.getSize(widthMeasureSpec),
-                    title.getMeasuredHeight() + getPaddingTop() + getPaddingBottom());
-        }
-
-        @Override
-        protected void onLayout(boolean changed, int left, int top, int right, int bottom) {
-            View title = getChildAt(0);
-            title.layout(getPaddingLeft(), getPaddingTop(), getPaddingLeft() + title.getMeasuredWidth(),
-                    getPaddingTop() + title.getMeasuredHeight());
+        protected void onDraw(android.graphics.Canvas canvas) {
+            mPaint.setColor(onSurfaceVariant(getContext()));
+            View grid = getParent() instanceof View ? (View) getParent() : this;
+            float centerX = grid.getWidth() / 2f - getLeft();
+            float top = (getHeight() - mLineHeight) / 2f;
+            canvas.drawRoundRect(centerX - mLineWidth / 2f, top, centerX + mLineWidth / 2f, top + mLineHeight,
+                    mLineHeight / 2f, mLineHeight / 2f, mPaint);
         }
     }
 
     /**
-     * Apps grid with an optional "recent bubbles" section on top. Headers take a whole row (title
-     * in the first cell, empty cells after it), and apps in the recent section are not repeated
-     * below. While searching, a single filtered list is shown (recent apps first).
+     * Apps grid with an optional "recent bubbles" section on top, then a divider row and the rest
+     * of the apps (recent ones are not repeated). GridView takes each row's height from one of its
+     * cells, so every filler cell has the height of its row. While searching, a single filtered
+     * list is shown (recent apps first).
      */
     private static final class AppsAdapter extends BaseAdapter {
         private static final int TYPE_APP = 0;
-        private static final int TYPE_HEADER = 1;
-        private static final int TYPE_EMPTY = 2;
-        private static final Object EMPTY = new Object();
+        private static final int TYPE_DIVIDER = 1;
+        private static final int TYPE_EMPTY_DIVIDER = 2;
+        private static final int TYPE_EMPTY_APP = 3;
+        private static final Object DIVIDER = new Object();
+        private static final Object EMPTY_DIVIDER = new Object();
+        private static final Object EMPTY_APP = new Object();
 
         private final Context mContext;
         private final List<AppEntry> mAllEntries;
@@ -709,8 +726,8 @@ public class AllAppsOverflowMod {
             rebuild();
         }
 
-        private void padRow() {
-            while (mItems.size() % mColumns != 0) mItems.add(EMPTY);
+        private void padRow(Object filler) {
+            while (mItems.size() % mColumns != 0) mItems.add(filler);
         }
 
         private void rebuild() {
@@ -730,12 +747,10 @@ public class AllAppsOverflowMod {
             } else if (mRecentEntries.isEmpty()) {
                 mItems.addAll(mAllEntries);
             } else {
-                mItems.add(sectionTitle(true));
-                padRow();
                 mItems.addAll(mRecentEntries);
-                padRow();
-                mItems.add(sectionTitle(false));
-                padRow();
+                padRow(EMPTY_APP);
+                mItems.add(DIVIDER);
+                padRow(EMPTY_DIVIDER);
                 for (AppEntry entry : mAllEntries) {
                     if (!recentPackages.contains(packageOf(entry))) mItems.add(entry);
                 }
@@ -743,13 +758,7 @@ public class AllAppsOverflowMod {
             notifyDataSetChanged();
         }
 
-        private static String sectionTitle(boolean recent) {
-            boolean es = java.util.Locale.getDefault().getLanguage().equals("es");
-            if (recent) return es ? "Recientes" : "Recent";
-            return es ? "Todas las apps" : "All apps";
-        }
-
-        /** App at the position, or null for headers and empty cells. */
+        /** App at the position, or null for the divider and filler cells. */
         AppEntry getEntry(int position) {
             Object item = mItems.get(position);
             return item instanceof AppEntry ? (AppEntry) item : null;
@@ -779,14 +788,16 @@ public class AllAppsOverflowMod {
 
         @Override
         public int getViewTypeCount() {
-            return 3;
+            return 4;
         }
 
         @Override
         public int getItemViewType(int position) {
             Object item = mItems.get(position);
-            if (item instanceof AppEntry) return TYPE_APP;
-            return item instanceof String ? TYPE_HEADER : TYPE_EMPTY;
+            if (item == DIVIDER) return TYPE_DIVIDER;
+            if (item == EMPTY_DIVIDER) return TYPE_EMPTY_DIVIDER;
+            if (item == EMPTY_APP) return TYPE_EMPTY_APP;
+            return TYPE_APP;
         }
 
         @Override
@@ -799,31 +810,17 @@ public class AllAppsOverflowMod {
             return getItemViewType(position) == TYPE_APP;
         }
 
-        private View headerView(String title, View convertView) {
-            HeaderCell cell;
-            if (convertView instanceof HeaderCell) {
-                cell = (HeaderCell) convertView;
-            } else {
-                cell = new HeaderCell(mContext);
-                cell.setPadding(dp(mContext, 12), dp(mContext, 12), 0, dp(mContext, 4));
-                TextView text = new TextView(mContext);
-                text.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
-                text.setTypeface(android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL));
-                text.setSingleLine(true);
-                cell.addView(text);
-            }
-            TextView text = (TextView) cell.getChildAt(0);
-            text.setText(title);
-            text.setTextColor(onSurfaceVariant(mContext));
-            return cell;
-        }
-
         @Override
         public View getView(int position, View convertView, ViewGroup parent) {
             int type = getItemViewType(position);
-            if (type == TYPE_HEADER) return headerView((String) mItems.get(position), convertView);
-            if (type == TYPE_EMPTY) {
-                return convertView != null ? convertView : new View(mContext);
+            if (type == TYPE_DIVIDER) {
+                return convertView != null ? convertView : new DividerCell(mContext);
+            }
+            if (type == TYPE_EMPTY_DIVIDER) {
+                if (convertView != null) return convertView;
+                View filler = new View(mContext);
+                filler.setMinimumHeight(DividerCell.dividerRowHeight(mContext));
+                return filler;
             }
 
             LinearLayout item;
@@ -854,6 +851,14 @@ public class AllAppsOverflowMod {
             icon = (ImageView) item.getChildAt(0);
             label = (TextView) item.getChildAt(1);
 
+            if (type == TYPE_EMPTY_APP) {
+                // Same size as an app cell, so the row keeps the app height
+                icon.setImageDrawable(null);
+                label.setText(" ");
+                item.setVisibility(View.INVISIBLE);
+                return item;
+            }
+            item.setVisibility(View.VISIBLE);
             AppEntry entry = (AppEntry) mItems.get(position);
             icon.setImageDrawable(entry.icon);
             label.setText(entry.label);
