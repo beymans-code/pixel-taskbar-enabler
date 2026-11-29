@@ -1,5 +1,6 @@
 package dev.beyman.pixeltaskbarenabler.xposed.modpacks.systemui.mods;
 
+import android.animation.ObjectAnimator;
 import android.content.Context;
 import android.content.res.Configuration;
 import android.graphics.PointF;
@@ -30,6 +31,8 @@ public class ReverseBubbleLayoutMod {
     private static final String POSITIONER = "com.android.wm.shell.bubbles.BubblePositioner";
     private static final String EXPANDED_VIEW = "com.android.wm.shell.bubbles.BubbleExpandedView";
     private static final String STACK_VIEW = "com.android.wm.shell.bubbles.BubbleStackView";
+    private static final String EXPANDED_ANIMATION_CONTROLLER =
+            "com.android.wm.shell.bubbles.animation.ExpandedViewAnimationControllerImpl";
 
     /** Scale applied to the selected bubble icon while the stack is expanded. */
     private static final float SELECTED_SCALE = 1.18f;
@@ -160,6 +163,55 @@ public class ReverseBubbleLayoutMod {
         }
     }
 
+    // ---------------------------------------------------------------- IME handling
+
+    /** Moves every bubble icon to the Y the (hooked) positioner wants for the current IME state. */
+    private static void animateBubbleRow(Object stack, Object positioner) {
+        ViewGroup container = (ViewGroup) XposedHelpers.getObjectField(stack, "mBubbleContainer");
+        Object state = XposedHelpers.callMethod(stack, "getState");
+        for (int i = 0; i < container.getChildCount(); i++) {
+            PointF point = (PointF) XposedHelpers.callMethod(positioner, "getExpandedBubbleXY", i, state);
+            ObjectAnimator.ofFloat(container.getChildAt(i), View.TRANSLATION_Y, point.y).start();
+        }
+    }
+
+    /**
+     * SystemUI only re-lays out the expanded stack for the IME when the bubbles are shown
+     * vertically; in the horizontal (reversed) layout it just clips the bottom of the window.
+     * For the overflow window that leaves the content clipped to a single row and, once the IME
+     * hides, the window stuck where it was. Instead, resize and move it so it fills the space
+     * above the IME, and restore the regular layout when the IME hides.
+     */
+    private static void relayoutForIme(Object animationController, boolean imeVisible) {
+        try {
+            Object positioner = XposedHelpers.getObjectField(animationController, "mPositioner");
+            ViewGroup expandedView = (ViewGroup) XposedHelpers.getObjectField(animationController, "mExpandedView");
+            if (positioner == null || expandedView == null || !isReversed(positioner)) return;
+            Object stack = XposedHelpers.getObjectField(expandedView, "mStackView");
+            if (stack == null || !XposedHelpers.getBooleanField(stack, "mIsExpanded")) return;
+
+            boolean overflow = XposedHelpers.getBooleanField(expandedView, "mIsOverflow");
+            if (overflow) {
+                // Drop the IME bottom clip: the window itself is resized instead
+                ObjectAnimator clipAnim = (ObjectAnimator) XposedHelpers.getObjectField(animationController, "mBottomClipAnim");
+                if (clipAnim != null) clipAnim.cancel();
+                XposedHelpers.setIntField(expandedView, "mBottomClip", 0);
+                XposedHelpers.callMethod(expandedView, "onContainerClipUpdate");
+
+                // Apply the height for the current IME state (updateHeight(false) is a no-op while the IME is shown)
+                XposedHelpers.callMethod(expandedView, "updateHeight", true);
+                Object provider = XposedHelpers.getObjectField(stack, "mExpandedBubble");
+                float y = (Float) XposedHelpers.callMethod(positioner, "getExpandedViewY", provider, 0f);
+                View container = (View) XposedHelpers.getObjectField(stack, "mExpandedViewContainer");
+                container.animate().translationY(y).start();
+            }
+            // Keep the icons row right above the IME for the overflow, and always bring it back when it hides
+            if (overflow || !imeVisible) animateBubbleRow(stack, positioner);
+        } catch (Throwable t) {
+            log("relayoutForIme failed: " + t);
+        }
+    }
+
     // ---------------------------------------------------------------- hooks
 
     public void applyHooks() throws Throwable {
@@ -236,6 +288,11 @@ public class ReverseBubbleLayoutMod {
                 log("getTaskViewRestBounds hook failed: " + t);
             }
         });
+
+        // Overflow window -> fill the space above the IME, restore it when the IME hides
+        ReflectedClass animationControllerClass = ReflectedClass.ofIfPossible(EXPANDED_ANIMATION_CONTROLLER);
+        animationControllerClass.after("animateForImeVisibilityChange").run(param ->
+                relayoutForIme(param.thisObject, (Boolean) param.args[0]));
 
         // Manage button -> top of the expanded view, pointer hidden
         expandedViewClass.after("onFinishInflate").run(param -> applyExpandedViewLayout(param.getThisObject()));
