@@ -1,3 +1,9 @@
+**1.4.0**
+- The app now checks GitHub for new versions and can update itself
+- New "What's new on GitHub" section with the release notes and a live commit timeline
+- GitHub profile and author avatars that stay up to date
+- More bug fixes and improvements
+
 **1.3.0**
 - Search field and "Recent bubbles" / "Other apps" sections in the all apps window
 - Frosted blur look for the all apps window
