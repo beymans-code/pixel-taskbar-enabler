@@ -125,6 +125,8 @@ public class AllAppsOverflowMod {
                         View grid = ((View) param.thisObject).findViewWithTag(GRID_TAG);
                         if (grid != null) {
                             hideOriginalContent(param.thisObject);
+                            // Called after the overflow bubbles change: refresh the recent section
+                            refreshRecents(param.thisObject);
                         }
                     } catch (Throwable t) {
                         logE("AllAppsOverflowMod: failed to hide original content", t);
@@ -213,6 +215,7 @@ public class AllAppsOverflowMod {
             newGrid.setStretchMode(GridView.STRETCH_COLUMN_WIDTH);
             newGrid.setVerticalScrollBarEnabled(false);
             newGrid.setClipToPadding(false);
+            newGrid.setClipChildren(false); // section titles overflow into the empty cells of their row
             newGrid.setPadding(pad, pad, pad, pad);
             root.addView(newGrid, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
 
@@ -255,11 +258,12 @@ public class AllAppsOverflowMod {
         hideOriginalContent(container);
         root.setVisibility(View.VISIBLE);
 
+        final Object expandedViewManager = XposedHelpers.getObjectField(container, "mExpandedViewManager");
         if (gridView.getAdapter() != null) {
-            return; // Already populated; keep the current query and focus
+            refreshRecents(container); // Already populated; keep the current query and focus
+            return;
         }
 
-        final Object expandedViewManager = XposedHelpers.getObjectField(container, "mExpandedViewManager");
         final Context appContext = context.getApplicationContext() != null ? context.getApplicationContext() : context;
 
         new Thread(() -> {
@@ -268,8 +272,11 @@ public class AllAppsOverflowMod {
             container.post(() -> {
                 final AppsAdapter adapter = new AppsAdapter(gridView.getContext(), entries);
                 gridView.setAdapter(adapter);
-                gridView.setOnItemClickListener((p, v, position, id) ->
-                        launchAsBubble(appContext, expandedViewManager, adapter.getEntry(position).intent));
+                refreshRecents(container);
+                gridView.setOnItemClickListener((p, v, position, id) -> {
+                    AppEntry entry = adapter.getEntry(position);
+                    if (entry != null) launchAsBubble(appContext, expandedViewManager, entry.intent);
+                });
                 searchView.addTextChangedListener(new TextWatcher() {
                     @Override
                     public void beforeTextChanged(CharSequence s, int start, int count, int after) {
@@ -285,14 +292,65 @@ public class AllAppsOverflowMod {
                     }
                 });
                 searchView.setOnEditorActionListener((tv, actionId, event) -> {
-                    if (adapter.getCount() > 0 && actionId == EditorInfo.IME_ACTION_SEARCH) {
-                        launchAsBubble(appContext, expandedViewManager, adapter.getEntry(0).intent);
+                    AppEntry first = adapter.firstEntry();
+                    if (first != null && actionId == EditorInfo.IME_ACTION_SEARCH) {
+                        launchAsBubble(appContext, expandedViewManager, first.intent);
                         return true;
                     }
                     return false;
                 });
             });
         }, "PTE-AllApps-Loader").start();
+    }
+
+    /**
+     * Packages of the apps recently opened as bubbles, most recent first: the active bubbles and
+     * the overflow ("recent bubbles") ones from BubbleData, ordered by Bubble.getLastActivity().
+     */
+    private static List<String> recentBubblePackages(Object expandedViewManager) {
+        List<String> packages = new ArrayList<>();
+        try {
+            Object controller = XposedHelpers.getObjectField(expandedViewManager, "$controller");
+            Object bubbleData = XposedHelpers.getObjectField(controller, "mBubbleData");
+            List<Object> bubbles = new ArrayList<>();
+            Object active = XposedHelpers.getObjectField(bubbleData, "mBubbles");
+            if (active instanceof List) bubbles.addAll((List<?>) active);
+            Object overflow = XposedHelpers.callMethod(bubbleData, "getOverflowBubbles");
+            if (overflow instanceof List) bubbles.addAll((List<?>) overflow);
+
+            List<long[]> order = new ArrayList<>();
+            for (int i = 0; i < bubbles.size(); i++) {
+                long last = 0;
+                try {
+                    last = (Long) XposedHelpers.callMethod(bubbles.get(i), "getLastActivity");
+                } catch (Throwable ignored) {
+                }
+                order.add(new long[]{last, i});
+            }
+            Collections.sort(order, (a, b) -> Long.compare(b[0], a[0]));
+            for (long[] item : order) {
+                Object pkg = XposedHelpers.getObjectField(bubbles.get((int) item[1]), "mPackageName");
+                if (pkg instanceof String && !packages.contains(pkg)) packages.add((String) pkg);
+            }
+        } catch (Throwable t) {
+            logE("AllAppsOverflowMod: failed to read the recent bubbles", t);
+        }
+        return packages;
+    }
+
+    /** Updates the "recent" section of the grid from SystemUI's bubble data. */
+    private static void refreshRecents(Object container) {
+        try {
+            View root = ((View) container).findViewWithTag(GRID_TAG);
+            if (!(root instanceof ViewGroup) || ((ViewGroup) root).getChildCount() < 2) return;
+            GridView grid = (GridView) ((ViewGroup) root).getChildAt(1);
+            if (!(grid.getAdapter() instanceof AppsAdapter)) return;
+            Object expandedViewManager = XposedHelpers.getObjectField(container, "mExpandedViewManager");
+            ((AppsAdapter) grid.getAdapter()).setRecentPackages(
+                    recentBubblePackages(expandedViewManager), grid.getNumColumns());
+        } catch (Throwable t) {
+            logE("AllAppsOverflowMod: failed to refresh the recent section", t);
+        }
     }
 
     private static ViewGroup.LayoutParams layoutParamsFor(ViewGroup parent) {
@@ -397,6 +455,18 @@ public class AllAppsOverflowMod {
         }
     }
 
+    private static boolean isDark(Context context) {
+        return (context.getResources().getConfiguration().uiMode
+                & android.content.res.Configuration.UI_MODE_NIGHT_MASK)
+                == android.content.res.Configuration.UI_MODE_NIGHT_YES;
+    }
+
+    /** Material 3 onSurfaceVariant of the device theme, for the current light / dark mode. */
+    private static int onSurfaceVariant(Context context) {
+        return context.getColor(isDark(context) ? android.R.color.system_on_surface_variant_dark
+                : android.R.color.system_on_surface_variant_light);
+    }
+
     /**
      * Material 3 search bar colors from the device's dynamic theme, for the current light / dark
      * mode: container = surfaceContainerHigh, text = onSurface, hint and icon = onSurfaceVariant.
@@ -404,9 +474,7 @@ public class AllAppsOverflowMod {
     private static void applySearchColors(EditText search) {
         try {
             Context context = search.getContext();
-            boolean dark = (context.getResources().getConfiguration().uiMode
-                    & android.content.res.Configuration.UI_MODE_NIGHT_MASK)
-                    == android.content.res.Configuration.UI_MODE_NIGHT_YES;
+            boolean dark = isDark(context);
             int container = context.getColor(dark ? android.R.color.system_surface_container_high_dark
                     : android.R.color.system_surface_container_high_light);
             int onSurface = context.getColor(dark ? android.R.color.system_on_surface_dark
@@ -554,44 +622,148 @@ public class AllAppsOverflowMod {
         }
     }
 
+    /** Grid cell for a section title; the title may overflow into the empty cells of its row. */
+    private static final class HeaderCell extends FrameLayout {
+        HeaderCell(Context context) {
+            super(context);
+            setClipChildren(false);
+        }
+
+        @Override
+        protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
+            View title = getChildAt(0);
+            title.measure(MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED),
+                    MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED));
+            setMeasuredDimension(MeasureSpec.getSize(widthMeasureSpec),
+                    title.getMeasuredHeight() + getPaddingTop() + getPaddingBottom());
+        }
+
+        @Override
+        protected void onLayout(boolean changed, int left, int top, int right, int bottom) {
+            View title = getChildAt(0);
+            title.layout(getPaddingLeft(), getPaddingTop(), getPaddingLeft() + title.getMeasuredWidth(),
+                    getPaddingTop() + title.getMeasuredHeight());
+        }
+    }
+
+    /**
+     * Apps grid with an optional "recent bubbles" section on top. Headers take a whole row (title
+     * in the first cell, empty cells after it), and apps in the recent section are not repeated
+     * below. While searching, a single filtered list is shown (recent apps first).
+     */
     private static final class AppsAdapter extends BaseAdapter {
+        private static final int TYPE_APP = 0;
+        private static final int TYPE_HEADER = 1;
+        private static final int TYPE_EMPTY = 2;
+        private static final Object EMPTY = new Object();
+
         private final Context mContext;
         private final List<AppEntry> mAllEntries;
-        private final List<AppEntry> mEntries = new ArrayList<>();
+        private final List<AppEntry> mRecentEntries = new ArrayList<>();
+        private final List<Object> mItems = new ArrayList<>();
         private final int mTextColor;
+        private int mColumns = 4;
+        private String mQuery = "";
 
         AppsAdapter(Context context, List<AppEntry> entries) {
             mContext = context;
             mAllEntries = entries;
-            mEntries.addAll(entries);
             TypedArray a = context.obtainStyledAttributes(new int[]{android.R.attr.textColorPrimary});
             mTextColor = a.getColor(0, 0xFFFFFFFF);
             a.recycle();
+            rebuild();
         }
 
-        AppEntry getEntry(int position) {
-            return mEntries.get(position);
+        private static String packageOf(AppEntry entry) {
+            return entry.intent.getPackage();
+        }
+
+        /** Recently opened bubble packages, most recent first; at most two rows are shown. */
+        void setRecentPackages(List<String> packages, int columns) {
+            int cols = Math.max(1, columns);
+            List<AppEntry> recent = new ArrayList<>();
+            for (String pkg : packages) {
+                if (recent.size() >= cols * 2) break;
+                for (AppEntry entry : mAllEntries) {
+                    if (pkg.equals(packageOf(entry))) {
+                        recent.add(entry);
+                        break;
+                    }
+                }
+            }
+            if (cols == mColumns && recent.equals(mRecentEntries)) return;
+            mColumns = cols;
+            mRecentEntries.clear();
+            mRecentEntries.addAll(recent);
+            rebuild();
         }
 
         void filter(String query) {
-            String q = query.trim().toLowerCase();
-            mEntries.clear();
-            for (AppEntry entry : mAllEntries) {
-                if (q.isEmpty() || entry.label.toLowerCase().contains(q)) {
-                    mEntries.add(entry);
+            mQuery = query.trim().toLowerCase();
+            rebuild();
+        }
+
+        private void padRow() {
+            while (mItems.size() % mColumns != 0) mItems.add(EMPTY);
+        }
+
+        private void rebuild() {
+            mItems.clear();
+            java.util.Set<String> recentPackages = new java.util.HashSet<>();
+            for (AppEntry entry : mRecentEntries) recentPackages.add(packageOf(entry));
+
+            if (!mQuery.isEmpty()) {
+                for (AppEntry entry : mRecentEntries) {
+                    if (entry.label.toLowerCase().contains(mQuery)) mItems.add(entry);
+                }
+                for (AppEntry entry : mAllEntries) {
+                    if (!recentPackages.contains(packageOf(entry)) && entry.label.toLowerCase().contains(mQuery)) {
+                        mItems.add(entry);
+                    }
+                }
+            } else if (mRecentEntries.isEmpty()) {
+                mItems.addAll(mAllEntries);
+            } else {
+                mItems.add(sectionTitle(true));
+                padRow();
+                mItems.addAll(mRecentEntries);
+                padRow();
+                mItems.add(sectionTitle(false));
+                padRow();
+                for (AppEntry entry : mAllEntries) {
+                    if (!recentPackages.contains(packageOf(entry))) mItems.add(entry);
                 }
             }
             notifyDataSetChanged();
         }
 
+        private static String sectionTitle(boolean recent) {
+            boolean es = java.util.Locale.getDefault().getLanguage().equals("es");
+            if (recent) return es ? "Recientes" : "Recent";
+            return es ? "Todas las apps" : "All apps";
+        }
+
+        /** App at the position, or null for headers and empty cells. */
+        AppEntry getEntry(int position) {
+            Object item = mItems.get(position);
+            return item instanceof AppEntry ? (AppEntry) item : null;
+        }
+
+        AppEntry firstEntry() {
+            for (Object item : mItems) {
+                if (item instanceof AppEntry) return (AppEntry) item;
+            }
+            return null;
+        }
+
         @Override
         public int getCount() {
-            return mEntries.size();
+            return mItems.size();
         }
 
         @Override
         public Object getItem(int position) {
-            return mEntries.get(position);
+            return mItems.get(position);
         }
 
         @Override
@@ -600,7 +772,54 @@ public class AllAppsOverflowMod {
         }
 
         @Override
+        public int getViewTypeCount() {
+            return 3;
+        }
+
+        @Override
+        public int getItemViewType(int position) {
+            Object item = mItems.get(position);
+            if (item instanceof AppEntry) return TYPE_APP;
+            return item instanceof String ? TYPE_HEADER : TYPE_EMPTY;
+        }
+
+        @Override
+        public boolean areAllItemsEnabled() {
+            return false;
+        }
+
+        @Override
+        public boolean isEnabled(int position) {
+            return getItemViewType(position) == TYPE_APP;
+        }
+
+        private View headerView(String title, View convertView) {
+            HeaderCell cell;
+            if (convertView instanceof HeaderCell) {
+                cell = (HeaderCell) convertView;
+            } else {
+                cell = new HeaderCell(mContext);
+                cell.setPadding(dp(mContext, 12), dp(mContext, 12), 0, dp(mContext, 4));
+                TextView text = new TextView(mContext);
+                text.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
+                text.setTypeface(android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL));
+                text.setSingleLine(true);
+                cell.addView(text);
+            }
+            TextView text = (TextView) cell.getChildAt(0);
+            text.setText(title);
+            text.setTextColor(onSurfaceVariant(mContext));
+            return cell;
+        }
+
+        @Override
         public View getView(int position, View convertView, ViewGroup parent) {
+            int type = getItemViewType(position);
+            if (type == TYPE_HEADER) return headerView((String) mItems.get(position), convertView);
+            if (type == TYPE_EMPTY) {
+                return convertView != null ? convertView : new View(mContext);
+            }
+
             LinearLayout item;
             ImageView icon;
             TextView label;
@@ -629,7 +848,7 @@ public class AllAppsOverflowMod {
             icon = (ImageView) item.getChildAt(0);
             label = (TextView) item.getChildAt(1);
 
-            AppEntry entry = mEntries.get(position);
+            AppEntry entry = (AppEntry) mItems.get(position);
             icon.setImageDrawable(entry.icon);
             label.setText(entry.label);
             return item;
