@@ -5,8 +5,10 @@ import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.content.pm.ResolveInfo;
 import android.content.res.TypedArray;
+import android.graphics.drawable.ColorDrawable;
 import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
+import android.graphics.drawable.LayerDrawable;
 import android.os.Process;
 import android.os.UserHandle;
 import android.text.Editable;
@@ -152,11 +154,20 @@ public class AllAppsOverflowMod {
             search.setHintTextColor(a.getColor(1, 0x99FFFFFF));
             int textColor = a.getColor(0, 0xFFFFFFFF);
             a.recycle();
+            // Opaque base (panel color, set once attached) under the translucent pill, so the
+            // grid scrolling behind the field never shows through it
+            GradientDrawable base = new GradientDrawable();
+            base.setShape(GradientDrawable.RECTANGLE);
+            base.setCornerRadius(dp(context, 28));
+            base.setColor(0);
             GradientDrawable pill = new GradientDrawable();
             pill.setShape(GradientDrawable.RECTANGLE);
             pill.setCornerRadius(dp(context, 28));
             pill.setColor((textColor & 0x00FFFFFF) | 0x24000000);
-            search.setBackground(pill);
+            search.setBackground(new LayerDrawable(new Drawable[]{base, pill}));
+            // Drawn above the grid (which slides under it), without casting a shadow
+            search.setTranslationZ(1f);
+            search.setOutlineProvider(null);
             search.setPadding(dp(context, 16), dp(context, 12), dp(context, 16), dp(context, 12));
             Drawable searchIcon = context.getDrawable(android.R.drawable.ic_menu_search);
             if (searchIcon != null) {
@@ -178,7 +189,8 @@ public class AllAppsOverflowMod {
             });
             LinearLayout.LayoutParams searchParams = new LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-            searchParams.setMargins(pad * 2, pad, pad * 2, 0);
+            // Same margin on top and on both sides
+            searchParams.setMargins(pad, pad, pad, 0);
             root.addView(search, searchParams);
 
             GridView newGrid = new GridView(context);
@@ -187,6 +199,29 @@ public class AllAppsOverflowMod {
             newGrid.setClipToPadding(false);
             newGrid.setPadding(pad, pad, pad, pad);
             root.addView(newGrid, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
+
+            // Start the grid at the vertical middle of the field, where the pill spans its full
+            // width, so scrolled icons are cut behind the field instead of beside its rounded ends
+            search.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> {
+                try {
+                    int overlap = (b - t) / 2;
+                    LinearLayout.LayoutParams gridParams = (LinearLayout.LayoutParams) newGrid.getLayoutParams();
+                    if (gridParams.topMargin != -overlap) {
+                        gridParams.topMargin = -overlap;
+                        newGrid.setPadding(pad, pad + overlap, pad, pad);
+                        newGrid.setLayoutParams(gridParams);
+                    }
+                    if (base.getColor() == null || base.getColor().getDefaultColor() == 0) {
+                        base.setColor(panelColor(v));
+                        // Concentric with the panel corners: panel radius minus the field margin
+                        float radius = Math.max(0f, panelCornerRadius(v) - pad);
+                        base.setCornerRadius(radius);
+                        pill.setCornerRadius(radius);
+                    }
+                } catch (Throwable t2) {
+                    logE("AllAppsOverflowMod: failed to place the grid under the search field", t2);
+                }
+            });
 
             parent.addView(root, parent.indexOfChild(recycler) + 1, layoutParamsFor(parent));
         }
@@ -319,6 +354,34 @@ public class AllAppsOverflowMod {
                 logE("AllAppsOverflowMod: normal launch failed", t2);
             }
         }
+    }
+
+    /** Background color of the bubble panel: the first opaque color background up the hierarchy. */
+    private static int panelColor(View view) {
+        for (View v = view; v != null; v = v.getParent() instanceof View ? (View) v.getParent() : null) {
+            if (v.getBackground() instanceof ColorDrawable) {
+                int color = ((ColorDrawable) v.getBackground()).getColor();
+                if ((color >>> 24) == 0xFF) return color;
+            }
+        }
+        return 0xFF1F1F1F;
+    }
+
+    /** Corner radius of the enclosing BubbleExpandedView, or the dialog corner radius fallback. */
+    private static float panelCornerRadius(View view) {
+        for (View v = view; v != null; v = v.getParent() instanceof View ? (View) v.getParent() : null) {
+            if (v.getClass().getName().endsWith(".BubbleExpandedView")) {
+                try {
+                    return XposedHelpers.getFloatField(v, "mCornerRadius");
+                } catch (Throwable ignored) {
+                    break;
+                }
+            }
+        }
+        TypedArray a = view.getContext().obtainStyledAttributes(new int[]{android.R.attr.dialogCornerRadius});
+        float radius = a.getDimension(0, 0f);
+        a.recycle();
+        return radius;
     }
 
     private static String searchHint(Context context) {
