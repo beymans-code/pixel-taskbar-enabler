@@ -1,13 +1,16 @@
 package dev.beyman.pixeltaskbarenabler.xposed.modpacks.systemui.mods;
 
+import android.app.ActivityManager;
 import android.content.Context;
 import android.content.res.Configuration;
+import android.graphics.Rect;
 import android.graphics.drawable.ColorDrawable;
 import android.graphics.drawable.Drawable;
 import android.util.Log;
 import android.util.TypedValue;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.FrameLayout;
 
 import de.robv.android.xposed.XposedHelpers;
 import dev.beyman.pixeltaskbarenabler.xposed.utils.reflection.ReflectedClass;
@@ -20,12 +23,15 @@ import dev.beyman.pixeltaskbarenabler.xposed.utils.toolkit.Logger;
  *     <li>A drop shadow around every expanded window.</li>
  *     <li>The backdrop (scrim) behind the expanded stack is tinted with the system accent color
  *     instead of plain black. SystemUI still animates the scrim alpha.</li>
+ *     <li>App bubbles get the same top inset as the all apps window ({@link BubbleInsets}), so
+ *     the app content (e.g. a search bar) isn't glued to the top edge.</li>
  * </ul>
  */
 public class BubbleStyleMod {
     private static final String TAG = "PTE-Bubble";
     private static final String EXPANDED_VIEW = "com.android.wm.shell.bubbles.BubbleExpandedView";
     private static final String STACK_VIEW = "com.android.wm.shell.bubbles.BubbleStackView";
+    private static final String TASK_VIEW_TRANSITIONS = "com.android.wm.shell.taskview.TaskViewTransitions";
 
     /** Low elevation: a tighter, less blurred shadow. */
     private static final int ELEVATION_DP = 4;
@@ -176,6 +182,88 @@ public class BubbleStyleMod {
         }
     }
 
+    // ---------------------------------------------------------------- app top inset
+
+    private static FrameLayout.LayoutParams taskViewParams(Object expandedView) {
+        if (XposedHelpers.getBooleanField(expandedView, "mIsOverflow")) return null;
+        View taskView = (View) XposedHelpers.getObjectField(expandedView, "mTaskView");
+        if (taskView == null || !(taskView.getLayoutParams() instanceof FrameLayout.LayoutParams)) return null;
+        return (FrameLayout.LayoutParams) taskView.getLayoutParams();
+    }
+
+    /** updateHeight() compares the TaskView height with the full height: give it back first. */
+    private static void beforeUpdateHeight(Object expandedView) {
+        try {
+            FrameLayout.LayoutParams params = taskViewParams(expandedView);
+            if (params != null && params.topMargin > 0 && params.height > 0) {
+                params.height += params.topMargin;
+                params.topMargin = 0;
+            }
+        } catch (Throwable t) {
+            log("BubbleStyleMod: beforeUpdateHeight failed: " + t);
+        }
+    }
+
+    /**
+     * Moves the TaskView down by the shared inset and shortens it by the same amount, so the
+     * window keeps its size and position. The strip above is filled with the app background.
+     */
+    private static void afterUpdateHeight(ViewGroup expandedView) {
+        try {
+            FrameLayout.LayoutParams params = taskViewParams(expandedView);
+            if (params == null) return;
+            View taskView = (View) XposedHelpers.getObjectField(expandedView, "mTaskView");
+            int inset = BubbleInsets.contentInset(expandedView.getContext());
+            if (params.height > inset) {
+                params.height -= inset;
+                params.topMargin = inset;
+                taskView.setLayoutParams(params);
+            }
+            fillInsetWithAppColor(expandedView, taskView);
+        } catch (Throwable t) {
+            log("BubbleStyleMod: afterUpdateHeight failed: " + t);
+        }
+    }
+
+    /** Paints the window container with the app's background color, which shows in the top inset. */
+    private static void fillInsetWithAppColor(ViewGroup expandedView, View taskView) {
+        try {
+            Object controller = XposedHelpers.getObjectField(taskView, "mTaskViewTaskController");
+            ActivityManager.RunningTaskInfo info = controller == null ? null
+                    : (ActivityManager.RunningTaskInfo) XposedHelpers.getObjectField(controller, "mTaskInfo");
+            if (info == null || info.taskDescription == null) return;
+            int color = info.taskDescription.getBackgroundColor();
+            if ((color >>> 24) != 0xFF) color = info.taskDescription.getStatusBarColor();
+            if ((color >>> 24) != 0xFF) return;
+            View container = (View) XposedHelpers.getObjectField(expandedView, "mExpandedViewContainer");
+            if (container != null) setColor(container, color);
+        } catch (Throwable t) {
+            log("BubbleStyleMod: fillInsetWithAppColor failed: " + t);
+        }
+    }
+
+    /**
+     * BubbleStackView / BubbleExpandedView compute the task bounds from the window container's
+     * location; shift them to where the (inset) TaskView really is.
+     */
+    private static void adjustTaskBounds(Object taskViewTaskController, Rect rect) {
+        try {
+            View taskView = (View) XposedHelpers.getObjectField(taskViewTaskController, "mTaskViewBase");
+            if (taskView == null || rect == null || !taskView.isAttachedToWindow()) return;
+            if (!(taskView.getLayoutParams() instanceof FrameLayout.LayoutParams)) return;
+            int inset = ((FrameLayout.LayoutParams) taskView.getLayoutParams()).topMargin;
+            if (inset <= 0) return;
+            int[] location = new int[2];
+            taskView.getLocationOnScreen(location);
+            int containerTop = location[1] - taskView.getTop();
+            if (Math.abs(rect.top - containerTop) <= 1 && rect.bottom > location[1]) {
+                rect.top = location[1];
+            }
+        } catch (Throwable t) {
+            log("BubbleStyleMod: adjustTaskBounds failed: " + t);
+        }
+    }
+
     // ---------------------------------------------------------------- hooks
 
     public void applyHooks() {
@@ -187,6 +275,11 @@ public class BubbleStyleMod {
                 expandedViewClass.after("applyThemeAttrs").run(param -> applyShadow(param.getThisObject()));
                 // mStackView is only set once the expanded view is initialized
                 expandedViewClass.after("initialize").run(param -> unclipAncestors(param.getThisObject()));
+                // Shared top inset for app bubbles
+                expandedViewClass.before("updateHeight").run(param -> beforeUpdateHeight(param.thisObject));
+                expandedViewClass.after("updateHeight").run(param -> afterUpdateHeight(param.getThisObject()));
+                ReflectedClass.ofIfPossible(TASK_VIEW_TRANSITIONS).before("setTaskBounds").run(param ->
+                        adjustTaskBounds(param.args[0], (Rect) param.args[1]));
             } else {
                 log("BubbleStyleMod: " + EXPANDED_VIEW + " not found");
             }

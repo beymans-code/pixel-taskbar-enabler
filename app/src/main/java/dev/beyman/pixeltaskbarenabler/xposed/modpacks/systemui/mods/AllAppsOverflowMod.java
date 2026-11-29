@@ -204,7 +204,7 @@ public class AllAppsOverflowMod {
             });
             LinearLayout.LayoutParams searchParams = new LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-            // Side margin; the top margin is matched to the visible side gap once laid out
+            // Margins are set once laid out, so the visible gaps match BubbleInsets
             searchParams.setMargins(pad, pad, pad, 0);
             root.addView(search, searchParams);
 
@@ -222,12 +222,17 @@ public class AllAppsOverflowMod {
             search.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> {
                 try {
                     int overlap = (b - t) / 2;
-                    // Visible gap at the sides: field margin + the overflow container's padding
-                    int topGap = visibleSideGap(v);
+                    // Same visible gap on top and at the sides as every bubble window's top inset;
+                    // the side gap already includes the overflow container's horizontal padding
+                    int gap = BubbleInsets.contentInset(v.getContext());
+                    int sideMargin = Math.max(0, gap - containerPadding(v));
                     LinearLayout.LayoutParams params = (LinearLayout.LayoutParams) v.getLayoutParams();
-                    if (params.bottomMargin != -overlap || params.topMargin != topGap) {
+                    if (params.bottomMargin != -overlap || params.topMargin != gap
+                            || params.leftMargin != sideMargin || params.rightMargin != sideMargin) {
                         params.bottomMargin = -overlap;
-                        params.topMargin = topGap;
+                        params.topMargin = gap;
+                        params.leftMargin = sideMargin;
+                        params.rightMargin = sideMargin;
                         newGrid.setPadding(pad, pad + overlap, pad, pad);
                         v.setLayoutParams(params);
                     }
@@ -372,7 +377,7 @@ public class AllAppsOverflowMod {
 
     /**
      * Matches the opaque base of the search field to the current panel color, and makes its
-     * corners concentric with the panel: panel corner radius minus the visible gap around the field.
+     * corners concentric with the panel: panel corner radius minus the gap around the field.
      */
     private static void updateSearchBackground(View search) {
         if (!(search.getBackground() instanceof LayerDrawable)) return;
@@ -383,24 +388,19 @@ public class AllAppsOverflowMod {
         if (base.getColor() == null || base.getColor().getDefaultColor() != color) {
             base.setColor(color);
         }
-        float radius = Math.max(0f, panelCornerRadius(search) - visibleSideGap(search));
+        float radius = Math.max(0f, panelCornerRadius(search) - BubbleInsets.contentInset(search.getContext()));
         if (base.getCornerRadius() != radius) {
             base.setCornerRadius(radius);
             pill.setCornerRadius(radius);
         }
     }
 
-    /** Distance from the panel's left edge to the search field (its margin + the container padding). */
-    private static int visibleSideGap(View search) {
-        int gap = ((ViewGroup.MarginLayoutParams) search.getLayoutParams()).leftMargin;
-        if (search.getParent() instanceof View) {
-            View root = (View) search.getParent();
-            gap += root.getLeft();
-            if (root.getLeft() == 0 && root.getParent() instanceof View) {
-                gap += ((View) root.getParent()).getPaddingLeft();
-            }
-        }
-        return gap;
+    /** Horizontal padding of the overflow container around the search field's root. */
+    private static int containerPadding(View search) {
+        if (!(search.getParent() instanceof View)) return 0;
+        View root = (View) search.getParent();
+        if (root.getLeft() > 0) return root.getLeft();
+        return root.getParent() instanceof View ? ((View) root.getParent()).getPaddingLeft() : 0;
     }
 
     /** Background color of the bubble panel: the first opaque color background up the hierarchy. */
