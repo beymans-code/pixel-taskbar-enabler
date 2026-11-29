@@ -666,6 +666,57 @@ public class AllAppsOverflowMod {
         }
     }
 
+    /**
+     * The blur region follows the drawable's alpha and bounds, not the view's: fade it with the
+     * expanded view (expand / collapse animations) and keep it inside the window clips
+     * (mTopClip / mBottomClip, used when dragging to collapse and for the IME).
+     */
+    private static void syncBlur(View container) {
+        try {
+            Object blur = container.getTag(BLUR_TAG);
+            if (!(blur instanceof Drawable) || container.getBackground() != blur) return;
+            Drawable drawable = (Drawable) blur;
+            float alpha = 1f;
+            View expandedView = expandedViewOf(container);
+            for (View v = container; v != null; v = v.getParent() instanceof View ? (View) v.getParent() : null) {
+                alpha *= v.getAlpha();
+                if (v == expandedView) break;
+            }
+            int alpha255 = Math.round(Math.max(0f, Math.min(1f, alpha)) * 255);
+            if (drawable.getAlpha() != alpha255) drawable.setAlpha(alpha255);
+
+            int top = 0, bottom = container.getHeight();
+            if (expandedView != null) {
+                top = Math.max(0, XposedHelpers.getIntField(expandedView, "mTopClip") - container.getTop());
+                bottom -= XposedHelpers.getIntField(expandedView, "mBottomClip");
+            }
+            android.graphics.Rect bounds = drawable.getBounds();
+            if (bottom > top && (bounds.top != top || bounds.bottom != bottom || bounds.right != container.getWidth())) {
+                drawable.setBounds(0, top, container.getWidth(), bottom);
+            }
+        } catch (Throwable t) {
+            // Keep the last state; a failure here must not break drawing
+        }
+    }
+
+    /** Registers the blur sync once per window (re-attaching must not stack listeners). */
+    private static void addBlurSync(View container) {
+        Object stored = container.getTag(BLUR_LISTENER_TAG + 0x100);
+        android.view.ViewTreeObserver.OnPreDrawListener listener;
+        if (stored instanceof android.view.ViewTreeObserver.OnPreDrawListener) {
+            listener = (android.view.ViewTreeObserver.OnPreDrawListener) stored;
+        } else {
+            listener = () -> {
+                syncBlur(container);
+                return true;
+            };
+            container.setTag(BLUR_LISTENER_TAG + 0x100, listener);
+        }
+        android.view.ViewTreeObserver observer = container.getViewTreeObserver();
+        observer.removeOnPreDrawListener(listener);
+        observer.addOnPreDrawListener(listener);
+    }
+
     /** Re-applies the background when attached (blur needs a ViewRootImpl) or blur is toggled. */
     private static void watchBlur(View container) {
         if (container.getTag(BLUR_LISTENER_TAG) != null) return;
@@ -674,12 +725,14 @@ public class AllAppsOverflowMod {
             @Override
             public void onViewAttachedToWindow(View v) {
                 v.post(() -> applyPanelBackground(v));
+                addBlurSync(v);
             }
 
             @Override
             public void onViewDetachedFromWindow(View v) {
             }
         });
+        if (container.isAttachedToWindow()) addBlurSync(container);
         try {
             android.view.WindowManager wm = container.getContext().getSystemService(android.view.WindowManager.class);
             if (wm != null) {
