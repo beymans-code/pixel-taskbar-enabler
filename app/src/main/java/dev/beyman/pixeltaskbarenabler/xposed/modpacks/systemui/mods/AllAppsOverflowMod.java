@@ -306,6 +306,7 @@ public class AllAppsOverflowMod {
     /**
      * Packages of the apps recently opened as bubbles, most recent first: the active bubbles and
      * the overflow ("recent bubbles") ones from BubbleData, ordered by Bubble.getLastActivity().
+     * Only bubbles of this user are used, matching the apps list.
      */
     private static List<String> recentBubblePackages(Object expandedViewManager) {
         List<String> packages = new ArrayList<>();
@@ -329,7 +330,12 @@ public class AllAppsOverflowMod {
             }
             Collections.sort(order, (a, b) -> Long.compare(b[0], a[0]));
             for (long[] item : order) {
-                Object pkg = XposedHelpers.getObjectField(bubbles.get((int) item[1]), "mPackageName");
+                Object bubble = bubbles.get((int) item[1]);
+                // The apps list only has this user's apps: skip other profiles (e.g. work) so a
+                // work bubble isn't shown as the personal app of the same package
+                Object user = XposedHelpers.getObjectField(bubble, "mUser");
+                if (user != null && !Process.myUserHandle().equals(user)) continue;
+                Object pkg = XposedHelpers.getObjectField(bubble, "mPackageName");
                 if (pkg instanceof String && !packages.contains(pkg)) packages.add((String) pkg);
             }
         } catch (Throwable t) {
