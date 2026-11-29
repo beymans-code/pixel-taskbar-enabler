@@ -6,6 +6,7 @@ import android.content.Context;
 import dev.beyman.pixeltaskbarenabler.xposed.XposedModPack;
 import dev.beyman.pixeltaskbarenabler.xposed.annotations.SystemUiModPack;
 import dev.beyman.pixeltaskbarenabler.xposed.modpacks.systemui.mods.AllAppsOverflowMod;
+import dev.beyman.pixeltaskbarenabler.xposed.modpacks.systemui.mods.BubbleStyleMod;
 import dev.beyman.pixeltaskbarenabler.xposed.modpacks.systemui.mods.ReverseBubbleLayoutMod;
 import dev.beyman.pixeltaskbarenabler.xposed.modpacks.systemui.mods.DismissPositionMod;
 import io.github.libxposed.api.XposedModuleInterface;
@@ -44,6 +45,11 @@ public class SystemUiActivator extends XposedModPack {
 
             DismissPositionMod dismissPositionMod = new DismissPositionMod(mContext);
             dismissPositionMod.applyHooks();
+        }
+
+        // Shadow + accent backdrop for bubble windows while any bubble feature is enabled
+        if (enableReverseBubble || overflowAllApps) {
+            new BubbleStyleMod().applyHooks();
         }
     }
 }

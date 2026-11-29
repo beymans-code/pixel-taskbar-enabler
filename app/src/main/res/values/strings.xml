@@ -125,7 +125,18 @@
     <string name="error_root_denied">Error: Root permissions denied.</string>
     <!-- Changelog -->
     <string name="changelog_title">Changelog</string>
-    <string name="changelog_text">1.1.0\n
+    <string name="changelog_text">1.3.0\n
+        - Search field and \"Recent bubbles\" / \"Other apps\" sections in the all apps window\n
+        - Frosted blur look for the all apps window\n
+        - Apps open as bubbles at their final size and position\n
+        - More bug fixes and improvements\n
+        \n
+        1.2.0\n
+        - Fixed the bubble dismiss position on the latest System UI\n
+        - Added all installed apps with search in the recent bubbles window\n
+        - New setting to toggle the all-apps overflow\n
+        \n
+        1.1.0\n
         - Customizable floating bubble layouts and dismiss positions\n
         - Fixed bubble initial position and added Bubble Bottom Layout\n
         - Added independent Mobile Recents Header scaling controls\n
