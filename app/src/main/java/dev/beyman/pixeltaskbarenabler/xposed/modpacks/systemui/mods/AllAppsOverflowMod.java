@@ -102,6 +102,21 @@ public class AllAppsOverflowMod {
                 }
             });
 
+            // The panel background changes live on light / dark switches: follow it
+            XposedHelpers.findAndHookMethod(containerClass.getClazz(), "updateTheme", new XC_MethodHook() {
+                @Override
+                protected void afterHookedMethod(MethodHookParam param) {
+                    try {
+                        View root = ((View) param.thisObject).findViewWithTag(GRID_TAG);
+                        if (root instanceof ViewGroup && ((ViewGroup) root).getChildCount() > 0) {
+                            updateSearchBackground(((ViewGroup) root).getChildAt(0));
+                        }
+                    } catch (Throwable t) {
+                        logE("AllAppsOverflowMod: failed to update the search field theme", t);
+                    }
+                }
+            });
+
             // Keep the original empty state / recycler hidden whenever the overflow refreshes
             XposedHelpers.findAndHookMethod(containerClass.getClazz(), "updateEmptyStateVisibility", new XC_MethodHook() {
                 @Override
@@ -211,13 +226,7 @@ public class AllAppsOverflowMod {
                         newGrid.setPadding(pad, pad + overlap, pad, pad);
                         newGrid.setLayoutParams(gridParams);
                     }
-                    if (base.getColor() == null || base.getColor().getDefaultColor() == 0) {
-                        base.setColor(panelColor(v));
-                        // Concentric with the panel corners: panel radius minus the field margin
-                        float radius = Math.max(0f, panelCornerRadius(v) - pad);
-                        base.setCornerRadius(radius);
-                        pill.setCornerRadius(radius);
-                    }
+                    updateSearchBackground(v);
                 } catch (Throwable t2) {
                     logE("AllAppsOverflowMod: failed to place the grid under the search field", t2);
                 }
@@ -353,6 +362,26 @@ public class AllAppsOverflowMod {
             } catch (Throwable t2) {
                 logE("AllAppsOverflowMod: normal launch failed", t2);
             }
+        }
+    }
+
+    /**
+     * Matches the opaque base of the search field to the current panel color, and makes its
+     * corners concentric with the panel: panel corner radius minus the field margin.
+     */
+    private static void updateSearchBackground(View search) {
+        if (!(search.getBackground() instanceof LayerDrawable)) return;
+        LayerDrawable layers = (LayerDrawable) search.getBackground();
+        GradientDrawable base = (GradientDrawable) layers.getDrawable(0);
+        GradientDrawable pill = (GradientDrawable) layers.getDrawable(1);
+        int color = panelColor(search);
+        if (base.getColor() == null || base.getColor().getDefaultColor() != color) {
+            base.setColor(color);
+        }
+        float radius = Math.max(0f, panelCornerRadius(search) - dp(search.getContext(), 8));
+        if (base.getCornerRadius() != radius) {
+            base.setCornerRadius(radius);
+            pill.setCornerRadius(radius);
         }
     }
 

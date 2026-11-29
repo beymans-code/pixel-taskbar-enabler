@@ -27,7 +27,9 @@ public class BubbleStyleMod {
     private static final String EXPANDED_VIEW = "com.android.wm.shell.bubbles.BubbleExpandedView";
     private static final String STACK_VIEW = "com.android.wm.shell.bubbles.BubbleStackView";
 
-    private static final int ELEVATION_DP = 8;
+    /** Low elevation: a tighter, less blurred shadow. */
+    private static final int ELEVATION_DP = 4;
+    private static final int UNCLIP_LISTENER_TAG = 0x7f5e0001;
 
     private static void log(String message) {
         Log.i(TAG, message);
@@ -48,7 +50,22 @@ public class BubbleStyleMod {
             // The container already has a rounded outline provider, so elevation casts a matching shadow
             int elevation = dp(expandedView.getContext(), ELEVATION_DP);
             container.setElevation(elevation);
-            expandedView.setClipChildren(false);
+            unclipAncestors(expandedView);
+            if (expandedView.getTag(UNCLIP_LISTENER_TAG) == null) {
+                // Ancestors only exist once attached, and may change when the view is re-added
+                View.OnAttachStateChangeListener listener = new View.OnAttachStateChangeListener() {
+                    @Override
+                    public void onViewAttachedToWindow(View v) {
+                        unclipAncestors((ViewGroup) v);
+                    }
+
+                    @Override
+                    public void onViewDetachedFromWindow(View v) {
+                    }
+                };
+                expandedView.addOnAttachStateChangeListener(listener);
+                expandedView.setTag(UNCLIP_LISTENER_TAG, listener);
+            }
 
             // The pointer is laid out before the container and overlaps it (mPointerOverlap): keep it
             // above the elevated container, without a shadow of its own darkening the panel
@@ -63,20 +80,22 @@ public class BubbleStyleMod {
     }
 
     /**
-     * BubbleStackView.mExpandedViewContainer has horizontal padding and clips to it, which cuts the
-     * shadow on the sides; let the shadow draw into that padding.
+     * The shadow is drawn outside the container bounds, so the expanded view and every ancestor up
+     * to the BubbleStackView (e.g. its mExpandedViewContainer, which has horizontal padding) must
+     * not clip it, otherwise its edges are cut.
      */
-    private static void unclipStackContainer(ViewGroup expandedView) {
+    private static void unclipAncestors(ViewGroup expandedView) {
         try {
-            Object stack = XposedHelpers.getObjectField(expandedView, "mStackView");
-            if (stack == null) return;
-            ViewGroup stackContainer = (ViewGroup) XposedHelpers.getObjectField(stack, "mExpandedViewContainer");
-            if (stackContainer != null) {
-                stackContainer.setClipChildren(false);
-                stackContainer.setClipToPadding(false);
+            View view = expandedView;
+            while (view instanceof ViewGroup) {
+                ViewGroup group = (ViewGroup) view;
+                group.setClipChildren(false);
+                group.setClipToPadding(false);
+                if (group.getClass().getName().endsWith(".BubbleStackView")) break;
+                view = group.getParent() instanceof View ? (View) group.getParent() : null;
             }
         } catch (Throwable t) {
-            log("BubbleStyleMod: unclipStackContainer failed: " + t);
+            log("BubbleStyleMod: unclipAncestors failed: " + t);
         }
     }
 
@@ -119,7 +138,7 @@ public class BubbleStyleMod {
                 // Called at the end of onFinishInflate() and on every theme / configuration change
                 expandedViewClass.after("applyThemeAttrs").run(param -> applyShadow(param.getThisObject()));
                 // mStackView is only set once the expanded view is initialized
-                expandedViewClass.after("initialize").run(param -> unclipStackContainer(param.getThisObject()));
+                expandedViewClass.after("initialize").run(param -> unclipAncestors(param.getThisObject()));
             } else {
                 log("BubbleStyleMod: " + EXPANDED_VIEW + " not found");
             }
