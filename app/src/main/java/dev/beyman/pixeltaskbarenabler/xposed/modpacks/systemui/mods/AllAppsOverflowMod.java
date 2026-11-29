@@ -184,9 +184,12 @@ public class AllAppsOverflowMod {
             search.setTranslationZ(1f);
             search.setOutlineProvider(null);
             search.setPadding(dp(context, 16), dp(context, 12), dp(context, 16), dp(context, 12));
-            Drawable searchIcon = context.getDrawable(android.R.drawable.ic_menu_search);
+            Drawable searchIcon = SearchIconDrawable.create(context);
+            if (searchIcon == null) {
+                searchIcon = context.getDrawable(android.R.drawable.ic_menu_search);
+                if (searchIcon != null) searchIcon = searchIcon.mutate();
+            }
             if (searchIcon != null) {
-                searchIcon = searchIcon.mutate();
                 search.setCompoundDrawablesWithIntrinsicBounds(searchIcon, null, null, null);
                 search.setCompoundDrawablePadding(dp(context, 12));
             }
@@ -468,6 +471,87 @@ public class AllAppsOverflowMod {
     private static int dp(Context context, int value) {
         return Math.round(TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, value,
                 context.getResources().getDisplayMetrics()));
+    }
+
+    /**
+     * Material Icons "search" (Round style), drawn from its official 24x24 path so it doesn't
+     * depend on the module's resources inside SystemUI.
+     */
+    private static final class SearchIconDrawable extends Drawable {
+        /** google/material-design-icons: src/action/search/materialiconsround/24px.svg */
+        private static final String PATH_DATA = "M15.5 14h-.79l-.28-.27c1.2-1.4 1.82-3.31 1.48-5.34"
+                + "-.47-2.78-2.79-5-5.59-5.34-4.23-.52-7.79 3.04-7.27 7.27.34 2.8 2.56 5.12 5.34 5.59 "
+                + "2.03.34 3.94-.28 5.34-1.48l.27.28v.79l4.25 4.25c.41.41 1.08.41 1.49 0 .41-.41.41-1.08 "
+                + "0-1.49L15.5 14zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z";
+        private static final float VIEWPORT = 24f;
+
+        private final android.graphics.Path mPath;
+        private final android.graphics.Paint mPaint = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
+        private final int mSize;
+
+        private SearchIconDrawable(android.graphics.Path path, int size) {
+            mPath = path;
+            mSize = size;
+            mPaint.setStyle(android.graphics.Paint.Style.FILL);
+            mPaint.setColor(0xFF000000);
+        }
+
+        static Drawable create(Context context) {
+            try {
+                Class<?> parser = Class.forName("android.util.PathParser");
+                android.graphics.Path path = (android.graphics.Path) XposedHelpers.callStaticMethod(
+                        parser, "createPathFromPathData", PATH_DATA);
+                return path == null ? null : new SearchIconDrawable(path, dp(context, 24));
+            } catch (Throwable t) {
+                logE("AllAppsOverflowMod: failed to build the search icon", t);
+                return null;
+            }
+        }
+
+        @Override
+        public void draw(android.graphics.Canvas canvas) {
+            android.graphics.Rect bounds = getBounds();
+            int save = canvas.save();
+            canvas.translate(bounds.left, bounds.top);
+            canvas.scale(bounds.width() / VIEWPORT, bounds.height() / VIEWPORT);
+            canvas.drawPath(mPath, mPaint);
+            canvas.restoreToCount(save);
+        }
+
+        @Override
+        public void setTintList(android.content.res.ColorStateList tint) {
+            if (tint != null) {
+                mPaint.setColor(tint.getDefaultColor());
+                invalidateSelf();
+            }
+        }
+
+        @Override
+        public void setAlpha(int alpha) {
+            mPaint.setAlpha(alpha);
+            invalidateSelf();
+        }
+
+        @Override
+        public void setColorFilter(android.graphics.ColorFilter colorFilter) {
+            mPaint.setColorFilter(colorFilter);
+            invalidateSelf();
+        }
+
+        @Override
+        public int getOpacity() {
+            return android.graphics.PixelFormat.TRANSLUCENT;
+        }
+
+        @Override
+        public int getIntrinsicWidth() {
+            return mSize;
+        }
+
+        @Override
+        public int getIntrinsicHeight() {
+            return mSize;
+        }
     }
 
     private static final class AppsAdapter extends BaseAdapter {
