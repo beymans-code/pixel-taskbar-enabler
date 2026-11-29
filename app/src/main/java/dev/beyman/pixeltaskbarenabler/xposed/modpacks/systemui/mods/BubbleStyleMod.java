@@ -31,6 +31,7 @@ public class BubbleStyleMod {
     private static final String TAG = "PTE-Bubble";
     private static final String EXPANDED_VIEW = "com.android.wm.shell.bubbles.BubbleExpandedView";
     private static final String STACK_VIEW = "com.android.wm.shell.bubbles.BubbleStackView";
+    private static final String POSITIONER = "com.android.wm.shell.bubbles.BubblePositioner";
     private static final String TASK_VIEW_TRANSITIONS = "com.android.wm.shell.taskview.TaskViewTransitions";
 
     /** Low elevation: a tighter, less blurred shadow. */
@@ -251,16 +252,31 @@ public class BubbleStyleMod {
             View taskView = (View) XposedHelpers.getObjectField(taskViewTaskController, "mTaskViewBase");
             if (taskView == null || rect == null || !taskView.isAttachedToWindow()) return;
             if (!(taskView.getLayoutParams() instanceof FrameLayout.LayoutParams)) return;
+            if (!(taskView.getParent() instanceof View)) return;
+            // Use the layout params, not getTop(): this runs right after updateHeight(), before layout
             int inset = ((FrameLayout.LayoutParams) taskView.getLayoutParams()).topMargin;
             if (inset <= 0) return;
             int[] location = new int[2];
-            taskView.getLocationOnScreen(location);
-            int containerTop = location[1] - taskView.getTop();
-            if (Math.abs(rect.top - containerTop) <= 1 && rect.bottom > location[1]) {
-                rect.top = location[1];
+            ((View) taskView.getParent()).getLocationOnScreen(location);
+            int containerTop = location[1];
+            if (Math.abs(rect.top - containerTop) <= 1 && rect.bottom > containerTop + inset) {
+                rect.top = containerTop + inset;
             }
         } catch (Throwable t) {
             log("BubbleStyleMod: adjustTaskBounds failed: " + t);
+        }
+    }
+
+    /** Rest bounds of the task (used by the bubble transitions) must include the top inset too. */
+    private static void insetTaskViewRestBounds(Object positioner, Rect rect) {
+        try {
+            if (rect == null || XposedHelpers.getBooleanField(positioner, "mShowingInBubbleBar")) return;
+            // The reversed layout sets these bounds itself, inset included
+            if (ReverseBubbleLayoutMod.sActive && ReverseBubbleLayoutMod.isReversed(positioner)) return;
+            Context context = (Context) XposedHelpers.getObjectField(positioner, "mContext");
+            rect.top = Math.min(rect.bottom, rect.top + BubbleInsets.contentInset(context));
+        } catch (Throwable t) {
+            log("BubbleStyleMod: insetTaskViewRestBounds failed: " + t);
         }
     }
 
@@ -278,6 +294,8 @@ public class BubbleStyleMod {
                 // Shared top inset for app bubbles
                 expandedViewClass.before("updateHeight").run(param -> beforeUpdateHeight(param.thisObject));
                 expandedViewClass.after("updateHeight").run(param -> afterUpdateHeight(param.getThisObject()));
+                ReflectedClass.ofIfPossible(POSITIONER).after("getTaskViewRestBounds").run(param ->
+                        insetTaskViewRestBounds(param.thisObject, (Rect) param.args[0]));
                 ReflectedClass.ofIfPossible(TASK_VIEW_TRANSITIONS).before("setTaskBounds").run(param ->
                         adjustTaskBounds(param.args[0], (Rect) param.args[1]));
             } else {

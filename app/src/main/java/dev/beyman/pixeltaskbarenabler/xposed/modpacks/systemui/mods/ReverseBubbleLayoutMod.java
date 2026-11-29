@@ -40,6 +40,9 @@ public class ReverseBubbleLayoutMod {
     /** SystemUI's springs reset the scale during (un)expansion; re-check shortly after. */
     private static final long[] RECHECK_DELAYS_MS = {0L, 350L, 750L};
 
+    /** True once the hooks are applied; other mods then leave the reversed layout to this one. */
+    static volatile boolean sActive = false;
+
     private Context mContext;
 
     public ReverseBubbleLayoutMod(Context context) {
@@ -54,7 +57,7 @@ public class ReverseBubbleLayoutMod {
     // ---------------------------------------------------------------- positioner helpers
 
     /** True when the bubbles are shown in a horizontal row (phone in portrait, no bubble bar). */
-    private static boolean isReversed(Object positioner) {
+    static boolean isReversed(Object positioner) {
         try {
             if (XposedHelpers.getBooleanField(positioner, "mShowingInBubbleBar")) return false;
             return !(Boolean) XposedHelpers.callMethod(positioner, "showBubblesVertically");
@@ -282,7 +285,9 @@ public class ReverseBubbleLayoutMod {
                 if (isReversed(positioner)) {
                     Rect rect = (Rect) param.args[0];
                     int top = expandedTopY(positioner);
-                    rect.set(rect.left, top, rect.right, top + expandedMaxHeight(positioner, false));
+                    // The TaskView sits below the shared top inset (see BubbleStyleMod)
+                    int inset = BubbleInsets.contentInset((Context) XposedHelpers.getObjectField(positioner, "mContext"));
+                    rect.set(rect.left, top + inset, rect.right, top + expandedMaxHeight(positioner, false));
                 }
             } catch (Throwable t) {
                 log("getTaskViewRestBounds hook failed: " + t);
@@ -308,6 +313,8 @@ public class ReverseBubbleLayoutMod {
                 "updateBubbleOrderInternal", "updateBubbleShadows"}) {
             stackViewClass.after(method).run(param -> scheduleSelectedScale(param.getThisObject()));
         }
+
+        sActive = true;
 
         // Initial bubble position -> bottom right
         positionerClass.after("getStartPosition").run(param -> {
