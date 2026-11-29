@@ -233,6 +233,9 @@ public class AllAppsOverflowMod {
             newGrid.setStretchMode(GridView.STRETCH_COLUMN_WIDTH);
             newGrid.setVerticalScrollBarEnabled(false);
             newGrid.setClipToPadding(false);
+            // No square list selector: each app cell has its own rounded ripple
+            newGrid.setSelector(new ColorDrawable(0));
+            newGrid.setDrawSelectorOnTop(false);
             newGrid.setClipChildren(false); // the divider draws over the empty cells of its row
             newGrid.setPadding(pad, pad, pad, pad);
             root.addView(newGrid, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
@@ -752,6 +755,25 @@ public class AllAppsOverflowMod {
      * cells, so every filler cell has the height of its row. While searching, a single filtered
      * list is shown (recent apps first).
      */
+    /** Corner radius of the pressed / focused highlight of an app cell. */
+    private static final int CELL_RIPPLE_RADIUS_DP = 16;
+
+    /** Pressed state color: onSurface at 12% (Material 3 pressed state layer). */
+    private static android.content.res.ColorStateList rippleColor(Context context) {
+        return android.content.res.ColorStateList.valueOf((onSurface(context) & 0x00FFFFFF) | 0x1F000000);
+    }
+
+    /** Ripple limited to a rounded rect slightly inset from the cell bounds. */
+    private static Drawable rippleBackground(Context context) {
+        GradientDrawable mask = new GradientDrawable();
+        mask.setShape(GradientDrawable.RECTANGLE);
+        mask.setColor(0xFFFFFFFF);
+        mask.setCornerRadius(dp(context, CELL_RIPPLE_RADIUS_DP));
+        int inset = dp(context, 2);
+        return new android.graphics.drawable.RippleDrawable(rippleColor(context), null,
+                new android.graphics.drawable.InsetDrawable(mask, inset));
+    }
+
     private static final class AppsAdapter extends BaseAdapter {
         private static final int TYPE_APP = 0;
         private static final int TYPE_DIVIDER = 1;
@@ -910,6 +932,7 @@ public class AllAppsOverflowMod {
                 item.setGravity(Gravity.CENTER_HORIZONTAL);
                 int pad = dp(mContext, 6);
                 item.setPadding(pad, pad, pad, pad);
+                item.setBackground(rippleBackground(mContext));
 
                 icon = new ImageView(mContext);
                 int size = dp(mContext, 48);
@@ -937,6 +960,9 @@ public class AllAppsOverflowMod {
             }
             item.setVisibility(View.VISIBLE);
             label.setTextColor(onSurface(mContext));
+            if (item.getBackground() instanceof android.graphics.drawable.RippleDrawable) {
+                ((android.graphics.drawable.RippleDrawable) item.getBackground()).setColor(rippleColor(mContext));
+            }
             AppEntry entry = (AppEntry) mItems.get(position);
             icon.setImageDrawable(entry.icon);
             label.setText(entry.label);
