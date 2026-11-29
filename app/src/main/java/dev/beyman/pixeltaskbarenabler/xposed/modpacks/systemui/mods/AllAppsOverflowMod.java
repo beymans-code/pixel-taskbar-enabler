@@ -204,7 +204,7 @@ public class AllAppsOverflowMod {
             });
             LinearLayout.LayoutParams searchParams = new LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-            // Same margin on top and on both sides
+            // Side margin; the top margin is matched to the visible side gap once laid out
             searchParams.setMargins(pad, pad, pad, 0);
             root.addView(search, searchParams);
 
@@ -216,15 +216,20 @@ public class AllAppsOverflowMod {
             root.addView(newGrid, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
 
             // Start the grid at the vertical middle of the field, where the pill spans its full
-            // width, so scrolled icons are cut behind the field instead of beside its rounded ends
+            // width, so scrolled icons are cut behind the field instead of beside its rounded ends.
+            // The overlap goes in the field's bottom margin: LinearLayout ignores a negative margin
+            // on the weighted grid when measuring, which left the grid short of the window bottom.
             search.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> {
                 try {
                     int overlap = (b - t) / 2;
-                    LinearLayout.LayoutParams gridParams = (LinearLayout.LayoutParams) newGrid.getLayoutParams();
-                    if (gridParams.topMargin != -overlap) {
-                        gridParams.topMargin = -overlap;
+                    // Visible gap at the sides: field margin + the overflow container's padding
+                    int topGap = visibleSideGap(v);
+                    LinearLayout.LayoutParams params = (LinearLayout.LayoutParams) v.getLayoutParams();
+                    if (params.bottomMargin != -overlap || params.topMargin != topGap) {
+                        params.bottomMargin = -overlap;
+                        params.topMargin = topGap;
                         newGrid.setPadding(pad, pad + overlap, pad, pad);
-                        newGrid.setLayoutParams(gridParams);
+                        v.setLayoutParams(params);
                     }
                     updateSearchBackground(v);
                 } catch (Throwable t2) {
@@ -367,7 +372,7 @@ public class AllAppsOverflowMod {
 
     /**
      * Matches the opaque base of the search field to the current panel color, and makes its
-     * corners concentric with the panel: panel corner radius minus the field margin.
+     * corners concentric with the panel: panel corner radius minus the visible gap around the field.
      */
     private static void updateSearchBackground(View search) {
         if (!(search.getBackground() instanceof LayerDrawable)) return;
@@ -378,11 +383,24 @@ public class AllAppsOverflowMod {
         if (base.getColor() == null || base.getColor().getDefaultColor() != color) {
             base.setColor(color);
         }
-        float radius = Math.max(0f, panelCornerRadius(search) - dp(search.getContext(), 8));
+        float radius = Math.max(0f, panelCornerRadius(search) - visibleSideGap(search));
         if (base.getCornerRadius() != radius) {
             base.setCornerRadius(radius);
             pill.setCornerRadius(radius);
         }
+    }
+
+    /** Distance from the panel's left edge to the search field (its margin + the container padding). */
+    private static int visibleSideGap(View search) {
+        int gap = ((ViewGroup.MarginLayoutParams) search.getLayoutParams()).leftMargin;
+        if (search.getParent() instanceof View) {
+            View root = (View) search.getParent();
+            gap += root.getLeft();
+            if (root.getLeft() == 0 && root.getParent() instanceof View) {
+                gap += ((View) root.getParent()).getPaddingLeft();
+            }
+        }
+        return gap;
     }
 
     /** Background color of the bubble panel: the first opaque color background up the hierarchy. */

@@ -30,6 +30,11 @@ public class BubbleStyleMod {
     /** Low elevation: a tighter, less blurred shadow. */
     private static final int ELEVATION_DP = 4;
     private static final int UNCLIP_LISTENER_TAG = 0x7f5e0001;
+    private static final int SCRIM_BOOST_TAG = 0x7f5e0002;
+    /** SystemUI animates the scrim up to this alpha (and lowers it proportionally while dragging). */
+    private static final float SYSTEM_SCRIM_ALPHA = 0.32f;
+    /** Resulting backdrop opacity when the stack is fully expanded. */
+    private static final float SCRIM_ALPHA = 0.48f;
 
     private static void log(String message) {
         Log.i(TAG, message);
@@ -111,18 +116,61 @@ public class BubbleStyleMod {
         return context.getColor(dark ? android.R.color.system_accent1_600 : android.R.color.system_accent1_500);
     }
 
+    private static void setColor(View view, int color) {
+        Drawable background = view.getBackground();
+        if (background instanceof ColorDrawable) {
+            if (((ColorDrawable) background).getColor() != color) ((ColorDrawable) background).setColor(color);
+        } else {
+            view.setBackground(new ColorDrawable(color));
+        }
+    }
+
+    /**
+     * Alpha of the boost layer drawn under the scrim so both together reach
+     * {@code scrimAlpha * SCRIM_ALPHA / SYSTEM_SCRIM_ALPHA}: 1 - (1 - target) / (1 - scrimAlpha).
+     */
+    private static float boostAlpha(float scrimAlpha) {
+        float target = Math.min(1f, scrimAlpha * SCRIM_ALPHA / SYSTEM_SCRIM_ALPHA);
+        if (scrimAlpha >= 1f) return 0f;
+        return Math.max(0f, 1f - (1f - target) / (1f - scrimAlpha));
+    }
+
+    /**
+     * SystemUI sets the scrim alpha itself (show / hide animation, drag to collapse), so instead of
+     * fighting it, a second layer with the same color under it follows its alpha on every frame,
+     * making the backdrop more opaque while keeping all of SystemUI's alpha changes.
+     */
+    private static void ensureScrimBoost(ViewGroup stack, View scrim) {
+        if (stack.getTag(SCRIM_BOOST_TAG) != null) return;
+        View boost = new View(stack.getContext());
+        boost.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        boost.setAlpha(0f);
+        stack.addView(boost, stack.indexOfChild(scrim), new ViewGroup.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        stack.setTag(SCRIM_BOOST_TAG, boost);
+        stack.getViewTreeObserver().addOnPreDrawListener(() -> {
+            try {
+                boost.setVisibility(scrim.getVisibility());
+                boost.setElevation(scrim.getElevation());
+                boost.setTranslationZ(scrim.getTranslationZ());
+                float alpha = boostAlpha(scrim.getAlpha());
+                if (boost.getAlpha() != alpha) boost.setAlpha(alpha);
+            } catch (Throwable t) {
+                log("BubbleStyleMod: scrim boost update failed: " + t);
+            }
+            return true;
+        });
+    }
+
     /** Re-tints the scrim every time it is shown, so theme / wallpaper changes are picked up. */
-    private static void tintScrim(View stack) {
+    private static void tintScrim(ViewGroup stack) {
         try {
             View scrim = (View) XposedHelpers.getObjectField(stack, "mScrim");
             if (scrim == null) return;
             int color = scrimColor(stack.getContext());
-            Drawable background = scrim.getBackground();
-            if (background instanceof ColorDrawable) {
-                if (((ColorDrawable) background).getColor() != color) ((ColorDrawable) background).setColor(color);
-            } else {
-                scrim.setBackground(new ColorDrawable(color));
-            }
+            setColor(scrim, color);
+            ensureScrimBoost(stack, scrim);
+            setColor((View) stack.getTag(SCRIM_BOOST_TAG), color);
         } catch (Throwable t) {
             log("BubbleStyleMod: tintScrim failed: " + t);
         }
