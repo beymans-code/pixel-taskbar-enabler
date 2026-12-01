@@ -122,8 +122,7 @@
 
     <!-- Bottom Sheet About -->
     <string name="about">About</string>
-    <string name="about_desc">A fast and efficient utility designed to enable the taskbar in the
-        native Pixel Launcher, bringing the tablet experience to your phone.</string>
+    <string name="about_desc">A fast and efficient utility designed to enable and customize the taskbar, recents, bubbles, and Bubble Launcher in the native Pixel experience on your phone.</string>
     <string name="key_features">Key Features</string>
     <string name="website">Website</string>
     <string name="credits_title">Credits and Acknowledgments</string>
@@ -136,24 +135,26 @@
     <string name="credit_xposed_btn">XposedBridge</string>
     <string name="credit_vector_btn">Vector</string>
 
-    <string name="feature_1">Taskbar activation without modifying the global DPI.</string>
-    <string name="feature_2">Icon and folder scale customization.</string>
-    <string name="feature_3">Control over the number of apps in the dock.</string>
-    <string name="feature_4">Force tablet-style Recents layout on mobile.</string>
-    <string name="feature_5">Bottom Layout for easier thumb access.</string>
-    <string name="feature_6">Customizable Bubbles Dismiss Position.</string>
+    <string name="feature_1">Taskbar activation and size scaling without modifying the global DPI.</string>
+    <string name="feature_2">Control over the number of pinned apps in the dock.</string>
+    <string name="feature_3">Toggle between tablet-grid and classic mobile Recents with independent header scales.</string>
+    <string name="feature_4">Bottom Bubbles layout for easier one-handed reach.</string>
+    <string name="feature_5">Customizable Bubbles dismiss target position with directional animations.</string>
+    <string name="feature_6">Bubble backdrop blur, opacity control, and HSV/RGB/HEX + Material You color picker.</string>
+    <string name="feature_7">Searchable Bubble Launcher with frosted blur, Google Sans typography, and custom colors.</string>
+    <string name="feature_8">Categorized Material 3 settings UI with shared Undo/Redo.</string>
+    <string name="feature_9">Quick actions menu to restart System UI &amp; Pixel Launcher or reset all settings.</string>
+    <string name="feature_10">Built-in GitHub release checker, self-updater, and live commit timeline.</string>
 
     <!-- Bottom Sheet Instructions -->
     <string name="instructions">Instructions</string>
     <string name="instruction_0">
-        <b>Prerequisites:</b>\n&#8226; Rooted Pixel device (Magisk, KernelSU)\n&#8226; Active Zygisk environment\n&#8226; Xposed framework installed (LSPosed, Vector, etc.)\n\n<b>Note:</b> For bubble features, make sure <i>System UI</i> is checked in your Xposed manager scope.</string>
-    <string name="instruction_1">1. Open Xposed (<a href="https://github.com/JingMatrix/Vector">JingMatrix/Vector</a>), enable the module and ensure \'Pixel Launcher\' is checked.</string>
-    <string name="instruction_2">2. Ensure a Zygisk environment (e.g., <a href="https://github.com/JingMatrix/NeoZygisk">NeoZygisk</a>).
-    </string>
-    <string name="instruction_3">3. Grant root permissions to Pixel Taskbar Enabler from your
-        manager, either <a href="https://github.com/tiann/KernelSU">KernelSU</a> or <a href="https://github.com/topjohnwu/Magisk">Magisk</a>.
-    </string>
-    <string name="instruction_4">4. Turn on the Enable Module switch above and Enjoy!</string>
+        <b>Prerequisites:</b>\n&#8226; Rooted Pixel device (Magisk, KernelSU, or APatch)\n&#8226; Active Zygisk environment\n&#8226; Xposed framework installed (LSPosed, Vector, etc.)\n\n<b>Note:</b> Enable both <i>Pixel Launcher</i> and <i>System UI</i> in your Xposed manager scope for all features.</string>
+    <string name="instruction_1">1. Open Xposed (<a href="https://github.com/JingMatrix/Vector">JingMatrix/Vector</a>), enable the module, and check both \'Pixel Launcher\' and \'System UI\'.</string>
+    <string name="instruction_2">2. Ensure an active Zygisk environment (e.g., <a href="https://github.com/JingMatrix/NeoZygisk">NeoZygisk</a>).</string>
+    <string name="instruction_3">3. Grant root permissions to Pixel Taskbar Enabler in your manager (<a href="https://github.com/tiann/KernelSU">KernelSU</a>, <a href="https://github.com/topjohnwu/Magisk">Magisk</a>, or APatch).</string>
+    <string name="instruction_4">4. Turn on <b>Enable Module</b>, explore the 4 categories (Taskbar, Recents, Bubbles, Bubble Launcher), and tap <b>+</b> &#8594; Save (with Undo/Redo support).</string>
+    <string name="instruction_5">5. Use the top-right <b>&#8942;</b> menu anytime to restart System UI &amp; Pixel Launcher or reset all settings to defaults.</string>
 
     <!-- Toast & Log Messages -->
     <string name="logs_cleared">Logs cleared</string>
@@ -178,11 +179,13 @@
     <!-- Changelog -->
     <string name="changelog_title">Changelog</string>
     <string name="changelog_text">1.4.2\n
-        - Bubble dismiss customization now applies only to bubbles (leaving PiP windows untouched)\n
-        - Uniform accent-tinted backdrop without gradient across all dismiss positions\n
-        - Directional enter/exit animations for the dismiss button (fade &amp; scale in center)\n
-        - Added drop shadows to the dismiss button and bubble icons\n
-        - Added edge padding for left, right, and top dismiss positions\n
+        - Redesigned Material 3 UI organized into 4 base categories (Taskbar, Recents, Bubbles, Bubble Launcher) with dedicated sub-pages and shared Undo/Redo\n
+        - New top-right actions menu to restart Pixel Launcher &amp; System UI or reset all settings to defaults with confirmation bottom sheets\n
+        - Bubble backdrop blur, opacity slider, and modern HSV/RGB/HEX color picker with Material You theme colors and saved swatches\n
+        - Bubble Launcher blur control, custom background/text colors, and Google Sans typography\n
+        - Master \"Enable Module\" switch enforced across all Pixel Launcher and System UI hooks\n
+        - Improved \"What\'s new\" sheet opening at 70%% height with a loading spinner and scroll-to-expand behavior\n
+        - Bubble-only dismiss customization (leaving PiP untouched), drop shadows, directional animations, edge padding, and uniform accent-tinted backdrop\n
         \n
         1.4.1\n
         - Added an icon to the check for updates button\n

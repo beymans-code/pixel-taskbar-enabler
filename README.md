@@ -55,14 +55,16 @@ Gracias a que utiliza Xposed, los cambios se aplican en la memoria, haciéndolos
 
 ### Características
 
-* **Activación de la Taskbar:** Fuerza la aparición de la barra de tareas del Pixel Launcher en tu dispositivo móvil.
-* **Escala de la Taskbar:** Ajusta la escala general de toda la barra de tareas.
-* **Escala de Iconos y Carpetas:** Ajusta el tamaño de los iconos en la barra de tareas y el grid de aplicaciones.
-* **Cantidad de Iconos:** Controla cuántas aplicaciones quieres que se muestren simultáneamente en el dock inferior.
-* **Recientes tipo Móvil:** Obliga al sistema a mostrar la vista de "Aplicaciones Recientes" con el estilo clásico de teléfono, incluso cuando la interfaz simula estar en una tablet.
-* **Escala de Encabezados (Recientes):** Controles independientes para personalizar el tamaño de los encabezados tanto en la vista Grid (Tablet) como en la vista Móvil.
-* **Diseño Invertido de Burbujas (Bubble Bottom Layout):** Mueve el diseño de las burbujas de recientes a la parte inferior e invierte la interfaz para mejorar enormemente la ergonomía y el uso a una sola mano.
-* **Posición de Cerrar (Dismiss Position):** Permite configurar dónde aparece el área de cierre de las burbujas (arriba, abajo, izquierda, derecha, centro).
+* **Interruptor Maestro (Activar Módulo):** Habilita o deshabilita globalmente todos los hooks del módulo en Pixel Launcher y System UI.
+* **Barra de Tareas (Taskbar):** Activa la barra de tareas en tu móvil sin alterar el DPI global, ajusta su escala general y define la cantidad de aplicaciones fijadas en el dock.
+* **Recientes:** Alterna entre el estilo clásico móvil y la cuadrícula de tablet, con controles independientes de escala para los encabezados en ambas vistas.
+* **Burbujas:**
+  * **Diseño Inferior (Bubble Bottom Layout):** Coloca las burbujas flotantes en la parte inferior para un uso cómodo a una mano.
+  * **Posición de Cerrar (Dismiss Target):** Configura dónde aparece el área de cierre (arriba, abajo, izquierda, derecha o centro) con animaciones direccionales, sombras y padding en bordes, sin afectar ventanas PiP.
+  * **Fondo y Blur:** Controla la opacidad, activa el desenfoque (`SurfaceControl` blur) con intensidad ajustable y personaliza el color mediante un selector HSV/RGB/HEX con roles dinámicos de Material You y muestras guardadas.
+* **Bubble Launcher:** Reemplaza las burbujas recientes por un lanzador de aplicaciones con buscador, tipografía Google Sans, blur esmerilado y colores personalizados de fondo y texto.
+* **Interfaz Material 3 por Categorías:** Pantalla principal limpia con 4 categorías base, subpáginas dedicadas, historial compartido de **Deshacer/Rehacer**, menú `⋮` superior para reiniciar servicios o restablecer configuraciones (con confirmación estilo BottomSheet), registros y cambio de idioma/icono.
+* **Actualizaciones y Novedades desde GitHub:** Verifica nuevas versiones, descarga e instala actualizaciones automáticamente y muestra la línea de tiempo de *commits* en vivo.
 
 ---
 
@@ -85,7 +87,7 @@ Compatible con **Android 17**.
 Dado que esta aplicación solicita permisos especiales para modificar funciones internas del sistema a través de Xposed, es muy común que **Google Play Protect** la marque como "App desconocida" o la bloquee al intentar instalarla. Esto es un falso positivo estándar para módulos root fuera de la Play Store.
 
 ✅ **Esta aplicación es 100% segura y de código abierto.**
-- No recopila datos, no se conecta a internet y todo el código está disponible públicamente aquí para su revisión.
+- No recopila datos ni telemetría; solo consulta la API pública de GitHub cuando comprueba actualizaciones o carga la sección «Novedades en GitHub», y todo el código está disponible públicamente aquí para su revisión.
 - Puedes verificar el análisis del APK en **[VirusTotal (0 Detecciones)](https://www.virustotal.com/gui/file/16e29ec671490824612686adcc6aad08b94db30f8dad8bb6c67f261c3d1cf03c?nocache=1)**.
 
 > Si Play Protect bloquea la instalación, pulsa en **"Más detalles" (Learn more)** y luego en **"Instalar de todas formas" (Install anyway)**.
@@ -96,11 +98,12 @@ Dado que esta aplicación solicita permisos especiales para modificar funciones 
 
 1. Descarga el último **APK** desde la página de Releases (Lanzamientos).
 2. Instala el módulo en tu dispositivo.
-3. Abre tu **Xposed Manager**.
+3. Abre tu **Xposed Manager** (LSPosed, Vector, etc.).
 4. Ve a la pestaña de "Módulos" y activa **Pixel Taskbar Enabler**.
-5. Asegúrate de que **Pixel Launcher** y **System UI** estén marcados en la lista de aplicaciones objetivo (este último es necesario para las opciones de burbujas).
-6. Ve a tu gestor de root (como **KernelSU**, **Magisk** o **APatch**) y concédele permisos de superusuario a **Pixel Taskbar Enabler**. Esto permite que la app reinicie el Pixel Launcher automáticamente cada vez que apliques cambios *(de lo contrario, tendrás que forzar la detención de la aplicación Pixel Launcher manualmente desde los Ajustes del sistema)*.
-7. Abre Pixel Taskbar Enabler, ajusta las opciones a tu gusto y presiona **Aplicar Cambios**.
+5. Asegúrate de que **Pixel Launcher** y **System UI** estén marcados en la lista de aplicaciones objetivo (este último es necesario para las opciones de burbujas y Bubble Launcher).
+6. Ve a tu gestor de root (como **KernelSU**, **Magisk** o **APatch**) y concédele permisos de superusuario a **Pixel Taskbar Enabler**. Esto permite que la app reinicie Pixel Launcher y System UI automáticamente cada vez que apliques cambios *(de lo contrario, tendrás que forzar la detención manualmente desde los Ajustes del sistema)*.
+7. Abre Pixel Taskbar Enabler, activa **Activar módulo**, explora las 4 categorías (**Barra de tareas**, **Recientes**, **Burbujas** y **Bubble Launcher**) y pulsa el botón flotante **+** → **Guardar** para aplicar los cambios.
+8. Usa el menú **⋮** superior derecho cuando necesites reiniciar System UI y Pixel Launcher manualmente o restablecer todas las configuraciones a sus valores de fábrica.
 
 ---
 
@@ -158,14 +161,16 @@ Because it uses Xposed, changes are applied in memory, making them non-destructi
 
 ### Features
 
-* **Taskbar Activation:** Forces the appearance of the Pixel Launcher taskbar on your mobile device.
-* **Taskbar Scaling:** Adjusts the overall scale of the entire taskbar.
-* **Icon and Folder Scaling:** Adjust the size of the icons in the taskbar and the app grid.
-* **Icon Count:** Control how many apps you want to display simultaneously on the bottom dock.
-* **Mobile-style Recents:** Forces the system to show the "Recent Apps" view with the classic phone style, even when the interface is simulating a tablet.
-* **Recents Header Scaling:** Independent controls to customize the header size in both Grid (Tablet) and Mobile recents views.
-* **Bubble Bottom Layout:** Moves the recent bubbles layout to the bottom and reverses the interface for significantly improved ergonomics and one-handed use.
-* **Dismiss Position:** Allows you to configure where the bubble dismiss area appears (top, bottom, left, right, center).
+* **Master Switch (Enable Module):** Globally enables or disables all module hooks across Pixel Launcher and System UI.
+* **Taskbar:** Forces the Pixel Launcher taskbar on your phone without changing the global DPI, adjusts its overall scale, and sets the number of pinned apps in the dock.
+* **Recents:** Switch between tablet grid and classic mobile Recents with independent header scaling controls for both layouts.
+* **Bubbles:**
+  * **Bottom Bubbles:** Moves floating bubbles to the bottom of the screen for comfortable one-handed reach.
+  * **Dismiss Target:** Customize where the dismiss button appears (top, bottom, left, right, or center) with directional animations, drop shadows, and edge padding while leaving PiP windows untouched.
+  * **Backdrop & Blur:** Adjust backdrop opacity, enable `SurfaceControl` blur with configurable radius, and customize colors via a modern HSV/RGB/HEX picker with Material You dynamic theme roles and saved swatches.
+* **Bubble Launcher:** Replaces recent bubbles with a searchable app launcher styled with Google Sans typography, frosted blur, and custom background and text colors.
+* **Categorized Material 3 UI:** Clean home screen with 4 base categories, dedicated detail sub-pages, shared Undo/Redo history, a top-right `⋮` menu to restart services or reset settings (with Material 3 confirmation bottom sheets), logs, and app language/icon options.
+* **GitHub Updates & What's New:** Checks GitHub Releases for updates, downloads and installs new APKs in-app, and shows a live commit timeline.
 
 ---
 
@@ -188,7 +193,7 @@ Compatible with **Android 17**.
 Since this application requests special permissions to modify internal system functions via Xposed, it is very common for **Google Play Protect** to flag it as an "Unknown app" or block it when trying to install. This is a standard false positive for root modules outside the Play Store.
 
 ✅ **This application is 100% safe and open source.**
-- It does not collect data, does not connect to the internet, and all the code is publicly available here for review.
+- It does not collect data or telemetry; it only queries the public GitHub API when checking for updates or loading the "What's new on GitHub" section, and all code is publicly available here for review.
 - You can verify the APK analysis on **[VirusTotal (0 Detections)](https://www.virustotal.com/gui/file/16e29ec671490824612686adcc6aad08b94db30f8dad8bb6c67f261c3d1cf03c?nocache=1)**.
 
 > If Play Protect blocks the installation, click on **"Learn more"** and then **"Install anyway"**.
@@ -199,11 +204,12 @@ Since this application requests special permissions to modify internal system fu
 
 1. Download the latest **APK** from the [Releases](https://github.com/beymans-code/pixel-taskbar-enabler/releases) page.
 2. Install the module on your device.
-3. Open your **Xposed Manager**.
+3. Open your **Xposed Manager** (LSPosed, Vector, etc.).
 4. Go to the "Modules" tab and enable **Pixel Taskbar Enabler**.
-5. Ensure that **Pixel Launcher** and **System UI** are checked in the target applications list (the latter is required for the bubble features).
-6. Open your root manager (such as **KernelSU**, **Magisk**, or **APatch**) and grant superuser permissions to **Pixel Taskbar Enabler**. This allows the app to restart the Pixel Launcher automatically whenever you apply changes *(otherwise, you will have to manually force stop the Pixel Launcher app via System Settings)*.
-7. Open Pixel Taskbar Enabler, adjust the options to your liking, and tap **Apply Changes**.
+5. Ensure that both **Pixel Launcher** and **System UI** are checked in the target applications list (the latter is required for the bubble features and Bubble Launcher).
+6. Open your root manager (such as **KernelSU**, **Magisk**, or **APatch**) and grant superuser permissions to **Pixel Taskbar Enabler**. This allows the app to restart Pixel Launcher and System UI automatically whenever you apply changes *(otherwise, you will have to manually force stop them via System Settings)*.
+7. Open Pixel Taskbar Enabler, turn on **Enable Module**, explore the 4 categories (**Taskbar**, **Recents**, **Bubbles**, and **Bubble Launcher**), and tap the floating **+** → **Save** button to apply changes.
+8. Use the top-right **⋮** menu whenever you want to manually restart System UI & Pixel Launcher or reset all settings to defaults.
 
 ---
 

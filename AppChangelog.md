@@ -1,9 +1,11 @@
 **1.4.2**
-- Bubble dismiss customization now applies only to bubbles (leaving PiP windows untouched)
-- Uniform accent-tinted backdrop without gradient across all dismiss positions
-- Directional enter/exit animations for the dismiss button (fade & scale in center)
-- Added drop shadows to the dismiss button and bubble icons
-- Added edge padding for left, right, and top dismiss positions
+- Redesigned Material 3 UI organized into 4 base categories (Taskbar, Recents, Bubbles, Bubble Launcher) with dedicated sub-pages and shared Undo/Redo
+- New top-right actions menu to restart Pixel Launcher & System UI or reset all settings to defaults with confirmation bottom sheets
+- Bubble backdrop blur, opacity slider, and modern HSV/RGB/HEX color picker with Material You theme colors and saved swatches
+- Bubble Launcher blur control, custom background/text colors, and Google Sans typography
+- Master "Enable Module" switch enforced across all Pixel Launcher and System UI hooks
+- Improved "What's new" sheet opening at 70% height with a loading spinner and scroll-to-expand behavior
+- Bubble-only dismiss customization (leaving PiP untouched), drop shadows, directional animations, edge padding, and uniform accent-tinted backdrop
 
 **1.4.1**
 - Added an icon to the check for updates button

@@ -121,9 +121,7 @@
 
     <!-- Bottom Sheet About -->
     <string name="about">Acerca de</string>
-    <string name="about_desc">Una utilidad rápida y eficiente diseñada para habilitar la barra de
-        tareas (Taskbar) en el launcher nativo de dispositivos Pixel, adaptando la experiencia de
-        tablets a tu móvil.</string>
+    <string name="about_desc">Una utilidad rápida y eficiente diseñada para habilitar y personalizar la barra de tareas (Taskbar), recientes, burbujas y Bubble Launcher en la experiencia nativa Pixel.</string>
     <string name="key_features">Características Clave</string>
     <string name="website">Sitio web</string>
     <string name="credits_title">Créditos y Agradecimientos</string>
@@ -137,28 +135,26 @@
     <string name="credit_google_desc">Google &amp; Android: El sistema operativo Android y el equipo
         de Google.</string>
 
-    <string name="feature_1">Activación de la Taskbar sin modificar el DPI global.</string>
-    <string name="feature_2">Personalización de la escala de íconos y carpetas.</string>
-    <string name="feature_3">Control sobre la cantidad de aplicaciones en el dock.</string>
-    <string name="feature_4">Forzar el estilo de Recientes tipo tablet en móviles.</string>
-    <string name="feature_5">Diseño Inferior para mejor alcance de las burbujas.</string>
-    <string name="feature_6">Posición personalizable para el botón de cerrar burbujas.</string>
+    <string name="feature_1">Activación y escala de la Taskbar sin modificar el DPI global.</string>
+    <string name="feature_2">Control sobre la cantidad de aplicaciones fijadas en el dock.</string>
+    <string name="feature_3">Alternar entre Recientes en cuadrícula o móvil con escala independiente de encabezados.</string>
+    <string name="feature_4">Diseño inferior de burbujas para mejor alcance con una mano.</string>
+    <string name="feature_5">Posición personalizable para el botón de cerrar burbujas con animaciones direccionales.</string>
+    <string name="feature_6">Blur y opacidad del fondo de burbujas con selector de color HSV/RGB/HEX y Material You.</string>
+    <string name="feature_7">Bubble Launcher con buscador, blur esmerilado, tipografía Google Sans y colores propios.</string>
+    <string name="feature_8">Interfaz Material 3 por categorías con Deshacer y Rehacer compartidos.</string>
+    <string name="feature_9">Menú rápido para reiniciar System UI y Pixel Launcher o restablecer configuraciones.</string>
+    <string name="feature_10">Buscador de versiones en GitHub, actualización automática y línea de tiempo en vivo.</string>
 
     <!-- Bottom Sheet Instructions -->
     <string name="instructions">Instrucciones</string>
     <string name="instruction_0">
-        <b>Prerrequisitos:</b>\n&#8226; Dispositivo Pixel rooteado (Magisk,
-        KernelSU)\n&#8226; Entorno Zygisk activo\n&#8226; Entorno Xposed instalado (LSPosed, Vector,
-        etc.)\n\n<b>Nota:</b> Para las funciones de burbujas, asegúrate de marcar <i>System UI</i>
-        en las opciones de Xposed.</string>
-    <string name="instruction_1">1. Abre Xposed (<a href="https://github.com/JingMatrix/Vector">
-        JingMatrix/Vector</a>), activa el módulo y asegúrate de que \'Pixel Launcher\' esté marcado.</string>
-    <string name="instruction_2">2. Asegúrate de tener un entorno Zygisk (ej. <a href="https://github.com/JingMatrix/NeoZygisk">NeoZygisk</a>).
-    </string>
-    <string name="instruction_3">3. Concede permisos de root a Pixel Taskbar Enabler desde tu
-        gestor, ya sea <a href="https://github.com/tiann/KernelSU">KernelSU</a> o <a href="https://github.com/topjohnwu/Magisk">Magisk</a>.
-    </string>
-    <string name="instruction_4">4. Activa el interruptor «Activar módulo» de arriba ¡y Disfruta!</string>
+        <b>Prerrequisitos:</b>\n&#8226; Dispositivo Pixel rooteado (Magisk, KernelSU o APatch)\n&#8226; Entorno Zygisk activo\n&#8226; Entorno Xposed instalado (LSPosed, Vector, etc.)\n\n<b>Nota:</b> Marca tanto <i>Pixel Launcher</i> como <i>System UI</i> en el alcance de tu gestor Xposed para usar todas las funciones.</string>
+    <string name="instruction_1">1. Abre Xposed (<a href="https://github.com/JingMatrix/Vector">JingMatrix/Vector</a>), activa el módulo y marca \'Pixel Launcher\' y \'System UI\'.</string>
+    <string name="instruction_2">2. Asegúrate de tener un entorno Zygisk activo (ej. <a href="https://github.com/JingMatrix/NeoZygisk">NeoZygisk</a>).</string>
+    <string name="instruction_3">3. Concede permisos de root a Pixel Taskbar Enabler en tu gestor (<a href="https://github.com/tiann/KernelSU">KernelSU</a>, <a href="https://github.com/topjohnwu/Magisk">Magisk</a> o APatch).</string>
+    <string name="instruction_4">4. Activa <b>Activar módulo</b>, ajusta las 4 categorías (Barra de tareas, Recientes, Burbujas, Bubble Launcher) y pulsa <b>+</b> &#8594; Guardar (con Deshacer/Rehacer).</string>
+    <string name="instruction_5">5. Usa el menú <b>&#8942;</b> superior derecho cuando necesites reiniciar System UI y Pixel Launcher o restablecer las configuraciones.</string>
 
     <!-- Toast & Log Messages -->
     <string name="logs_cleared">Logs limpiados</string>
@@ -185,11 +181,13 @@
     <!-- Changelog -->
     <string name="changelog_title">Registro de Cambios</string>
     <string name="changelog_text">1.4.2\n
-        - La posición del botón de cerrar ahora se aplica solo a las burbujas (sin afectar ventanas PiP)\n
-        - Backdrop sólido uniforme con color de acento (sin gradiente) en todas las posiciones\n
-        - Animaciones de entrada y salida según la posición del botón (opacidad y escala en el centro)\n
-        - Sombra añadida al botón de cerrar y a los iconos de las burbujas\n
-        - Padding en los bordes para izquierda, derecha y arriba\n
+        - Interfaz Material 3 rediseñada en 4 categorías base (Barra de tareas, Recientes, Burbujas, Bubble Launcher) con subpáginas y Deshacer/Rehacer compartidos\n
+        - Nuevo menú superior derecho para reiniciar Pixel Launcher y System UI o restablecer todas las configuraciones con confirmación estilo BottomSheet\n
+        - Blur y opacidad del fondo de burbujas, y selector moderno HSV/RGB/HEX con colores de Material You y muestras guardadas\n
+        - Control de blur, colores personalizados de fondo/texto y tipografía Google Sans en Bubble Launcher\n
+        - Interruptor maestro «Activar módulo» aplicado en todos los hooks de Pixel Launcher y System UI\n
+        - Hoja «Novedades en GitHub» mejorada: abre al 70%% de altura con spinner de carga y se expande al hacer scroll\n
+        - Posición de cerrar solo en burbujas (sin afectar PiP), sombras, animaciones direccionales, padding en bordes y backdrop uniforme con color de acento\n
         \n
         1.4.1\n
         - Se agregó un icono al botón de buscar actualizaciones\n

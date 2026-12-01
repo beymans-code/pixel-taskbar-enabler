@@ -753,7 +753,8 @@ public class MainActivity extends AppCompatActivity {
                 getText(R.string.instruction_1),
                 getText(R.string.instruction_2),
                 getText(R.string.instruction_3),
-                getText(R.string.instruction_4)
+                getText(R.string.instruction_4),
+                getText(R.string.instruction_5)
             };
 
             for (CharSequence instruction : instructions) {
@@ -1008,7 +1009,11 @@ public class MainActivity extends AppCompatActivity {
                 getString(R.string.feature_3),
                 getString(R.string.feature_4),
                 getString(R.string.feature_5),
-                getString(R.string.feature_6)
+                getString(R.string.feature_6),
+                getString(R.string.feature_7),
+                getString(R.string.feature_8),
+                getString(R.string.feature_9),
+                getString(R.string.feature_10)
             };
 
             for (String feature : features) {
