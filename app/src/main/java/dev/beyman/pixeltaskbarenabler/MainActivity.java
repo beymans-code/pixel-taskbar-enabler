@@ -30,16 +30,38 @@ public class MainActivity extends AppCompatActivity {
     }
 
     private static class SettingsState {
-        String taskBarMode;
-        boolean mobileRecents;
-        int taskbarScale;
-        int gridHeaderScale;
-        int mobileHeaderScale;
-        int taskbarIconCount;
-        boolean reverseBubble;
-        String dismissPosition;
+        final String taskBarMode;
+        final boolean mobileRecents;
+        final int taskbarScale;
+        final int gridHeaderScale;
+        final int mobileHeaderScale;
+        final int taskbarIconCount;
+        final boolean reverseBubble;
+        final String dismissPosition;
+        final boolean overflowAllApps;
+        final int backdropOpacity;
+        final boolean backdropBlur;
+        final int backdropBlurRadius;
+        final int allAppsBlurRadius;
+        final boolean customBackdropColorEnabled;
+        final int customBackdropColor;
+        final boolean customAllAppsColorEnabled;
+        final int customAllAppsColor;
+        final boolean customAllAppsTextColorEnabled;
+        final int customAllAppsTextColor;
+        final String customBackdropColorRole;
+        final String customAllAppsColorRole;
+        final String customAllAppsTextColorRole;
 
-        SettingsState(String taskBarMode, boolean mobileRecents, int taskbarScale, int gridHeaderScale, int mobileHeaderScale, int taskbarIconCount, boolean reverseBubble, String dismissPosition) {
+        SettingsState(String taskBarMode, boolean mobileRecents, int taskbarScale, int gridHeaderScale,
+                      int mobileHeaderScale, int taskbarIconCount, boolean reverseBubble, String dismissPosition,
+                      boolean overflowAllApps, int backdropOpacity, boolean backdropBlur,
+                      int backdropBlurRadius, int allAppsBlurRadius,
+                      boolean customBackdropColorEnabled, int customBackdropColor,
+                      boolean customAllAppsColorEnabled, int customAllAppsColor,
+                      boolean customAllAppsTextColorEnabled, int customAllAppsTextColor,
+                      String customBackdropColorRole, String customAllAppsColorRole,
+                      String customAllAppsTextColorRole) {
             this.taskBarMode = taskBarMode;
             this.mobileRecents = mobileRecents;
             this.taskbarScale = taskbarScale;
@@ -48,6 +70,46 @@ public class MainActivity extends AppCompatActivity {
             this.taskbarIconCount = taskbarIconCount;
             this.reverseBubble = reverseBubble;
             this.dismissPosition = dismissPosition;
+            this.overflowAllApps = overflowAllApps;
+            this.backdropOpacity = backdropOpacity;
+            this.backdropBlur = backdropBlur;
+            this.backdropBlurRadius = backdropBlurRadius;
+            this.allAppsBlurRadius = allAppsBlurRadius;
+            this.customBackdropColorEnabled = customBackdropColorEnabled;
+            this.customBackdropColor = customBackdropColor;
+            this.customAllAppsColorEnabled = customAllAppsColorEnabled;
+            this.customAllAppsColor = customAllAppsColor;
+            this.customAllAppsTextColorEnabled = customAllAppsTextColorEnabled;
+            this.customAllAppsTextColor = customAllAppsTextColor;
+            this.customBackdropColorRole = customBackdropColorRole != null ? customBackdropColorRole : "";
+            this.customAllAppsColorRole = customAllAppsColorRole != null ? customAllAppsColorRole : "";
+            this.customAllAppsTextColorRole = customAllAppsTextColorRole != null ? customAllAppsTextColorRole : "";
+        }
+
+        boolean sameAs(SettingsState o) {
+            if (o == null) return false;
+            return taskBarMode.equals(o.taskBarMode)
+                    && mobileRecents == o.mobileRecents
+                    && taskbarScale == o.taskbarScale
+                    && gridHeaderScale == o.gridHeaderScale
+                    && mobileHeaderScale == o.mobileHeaderScale
+                    && taskbarIconCount == o.taskbarIconCount
+                    && reverseBubble == o.reverseBubble
+                    && dismissPosition.equals(o.dismissPosition)
+                    && overflowAllApps == o.overflowAllApps
+                    && backdropOpacity == o.backdropOpacity
+                    && backdropBlur == o.backdropBlur
+                    && backdropBlurRadius == o.backdropBlurRadius
+                    && allAppsBlurRadius == o.allAppsBlurRadius
+                    && customBackdropColorEnabled == o.customBackdropColorEnabled
+                    && customBackdropColor == o.customBackdropColor
+                    && customAllAppsColorEnabled == o.customAllAppsColorEnabled
+                    && customAllAppsColor == o.customAllAppsColor
+                    && customAllAppsTextColorEnabled == o.customAllAppsTextColorEnabled
+                    && customAllAppsTextColor == o.customAllAppsTextColor
+                    && customBackdropColorRole.equals(o.customBackdropColorRole)
+                    && customAllAppsColorRole.equals(o.customAllAppsColorRole)
+                    && customAllAppsTextColorRole.equals(o.customAllAppsTextColorRole);
         }
     }
 
@@ -77,6 +139,12 @@ public class MainActivity extends AppCompatActivity {
     FloatingActionButton fabMainToggle;
     
     private String pendingDismissPosition = dev.beyman.pixeltaskbarenabler.utils.DefaultSettings.getString("dismiss_position");
+    private int pendingCustomBackdropColor = dev.beyman.pixeltaskbarenabler.utils.DefaultSettings.getInt("bubble_backdrop_custom_color");
+    private int pendingCustomAllAppsColor = dev.beyman.pixeltaskbarenabler.utils.DefaultSettings.getInt("all_apps_custom_color");
+    private int pendingCustomAllAppsTextColor = dev.beyman.pixeltaskbarenabler.utils.DefaultSettings.getInt("all_apps_custom_text_color");
+    private String pendingBackdropColorRole = dev.beyman.pixeltaskbarenabler.utils.DefaultSettings.getString("bubble_backdrop_custom_color_role");
+    private String pendingAllAppsColorRole = dev.beyman.pixeltaskbarenabler.utils.DefaultSettings.getString("all_apps_custom_color_role");
+    private String pendingAllAppsTextColorRole = dev.beyman.pixeltaskbarenabler.utils.DefaultSettings.getString("all_apps_custom_text_color_role");
 
     // =========================================================================
     // MARK: LIFECYCLE METHODS
@@ -140,101 +208,168 @@ public class MainActivity extends AppCompatActivity {
 
         btnApplyChanges.setOnClickListener(v -> {
             vibrate(v, VibrateType.VIRTUAL_KEY);
-            
-            MaterialSwitch currentTaskbarSwitch = findViewById(R.id.taskbar_switch);
-            MaterialSwitch currentMobileRecentsSwitch = findViewById(R.id.mobile_recents_switch);
-            com.google.android.material.slider.Slider currentTaskbarScaleSlider = findViewById(R.id.taskbar_scale_slider);
-            com.google.android.material.slider.Slider currentGridHeaderScaleSlider = findViewById(R.id.grid_header_scale_slider);
-            com.google.android.material.slider.Slider currentMobileHeaderScaleSlider = findViewById(R.id.mobile_header_scale_slider);
-            com.google.android.material.slider.Slider currentTaskbarIconCountSlider = findViewById(R.id.taskbar_icon_count_slider);
 
-            String oldTaskBarMode = prefsProtected.getString("taskBarMode", dev.beyman.pixeltaskbarenabler.utils.DefaultSettings.getString("taskBarMode"));
-            int oldTaskbarScale = prefsProtected.getInt("taskbar_scale", dev.beyman.pixeltaskbarenabler.utils.DefaultSettings.getInt("taskbar_scale"));
-            int oldHeaderScale = prefsProtected.getInt("grid_header_scale", dev.beyman.pixeltaskbarenabler.utils.DefaultSettings.getInt("grid_header_scale"));
-            int oldMobileHeaderScale = prefsProtected.getInt("mobile_header_scale", dev.beyman.pixeltaskbarenabler.utils.DefaultSettings.getInt("mobile_header_scale"));
-            int oldIconCount = prefsProtected.getInt("taskbar_icon_count", dev.beyman.pixeltaskbarenabler.utils.DefaultSettings.getInt("taskbar_icon_count"));
-            boolean oldMobileRecents = prefsProtected.getBoolean("mobile_recents", dev.beyman.pixeltaskbarenabler.utils.DefaultSettings.getBoolean("mobile_recents"));
-            String oldDismissPosition = prefsProtected.getString("dismiss_position", dev.beyman.pixeltaskbarenabler.utils.DefaultSettings.getString("dismiss_position"));
-            boolean oldReverseBubble = prefsProtected.getBoolean("enable_reverse_bubble", dev.beyman.pixeltaskbarenabler.utils.DefaultSettings.getBoolean("enable_reverse_bubble"));
-
-            String newTaskBarMode = currentTaskbarSwitch.isChecked() ? "1" : "0";
-            int newTaskbarScale = (int) currentTaskbarScaleSlider.getValue();
-            int newHeaderScale = (int) currentGridHeaderScaleSlider.getValue();
-            int newMobileHeaderScale = currentMobileHeaderScaleSlider != null ? (int) currentMobileHeaderScaleSlider.getValue() : 70;
-            int newIconCount = (int) currentTaskbarIconCountSlider.getValue();
-            boolean newMobileRecents = currentMobileRecentsSwitch.isChecked();
-            
-            MaterialSwitch reverseBubbleSwitch = findViewById(R.id.reverse_bubble_switch);
-            boolean newReverseBubble = reverseBubbleSwitch != null && reverseBubbleSwitch.isChecked();
-            String newDismissPosition = pendingDismissPosition;
+            SettingsState saved = getSavedState();
+            SettingsState current = getUiState();
 
             SharedPreferences.Editor editorNormal = prefsNormal.edit();
             SharedPreferences.Editor editorProtected = prefsProtected.edit();
             boolean changed = false;
-
-            if (!newTaskBarMode.equals(oldTaskBarMode)) {
-                editorNormal.putString("taskBarMode", newTaskBarMode).putBoolean("IsPrefsInitiated", true);
-                editorProtected.putString("taskBarMode", newTaskBarMode).putBoolean("IsPrefsInitiated", true);
-                logMessage(currentTaskbarSwitch.isChecked() ? R.string.taskbar_enabled : R.string.taskbar_disabled);
-                changed = true;
-            }
-
-            if (newTaskbarScale != oldTaskbarScale) {
-                editorNormal.putInt("taskbar_scale", newTaskbarScale);
-                editorProtected.putInt("taskbar_scale", newTaskbarScale);
-                logMessage(R.string.taskbar_scale_saved, newTaskbarScale);
-                changed = true;
-            }
-
-            if (newHeaderScale != oldHeaderScale) {
-                editorNormal.putInt("grid_header_scale", newHeaderScale);
-                editorProtected.putInt("grid_header_scale", newHeaderScale);
-                logMessage(R.string.header_scale_saved, newHeaderScale);
-                changed = true;
-            }
-
-            if (newMobileHeaderScale != oldMobileHeaderScale) {
-                editorNormal.putInt("mobile_header_scale", newMobileHeaderScale);
-                editorProtected.putInt("mobile_header_scale", newMobileHeaderScale);
-                logMessage(R.string.header_scale_saved, newMobileHeaderScale);
-                changed = true;
-            }
-
-            if (newIconCount != oldIconCount) {
-                editorNormal.putInt("taskbar_icon_count", newIconCount);
-                editorProtected.putInt("taskbar_icon_count", newIconCount);
-                changed = true;
-            }
-
-            if (newMobileRecents != oldMobileRecents) {
-                editorNormal.putBoolean("mobile_recents", newMobileRecents);
-                editorProtected.putBoolean("mobile_recents", newMobileRecents);
-                logMessage(newMobileRecents ? R.string.mobile_recents_enabled : R.string.mobile_recents_disabled);
-                changed = true;
-            }
-
             boolean dismissChanged = false;
-            
-            if (newReverseBubble != oldReverseBubble) {
-                editorNormal.putBoolean("enable_reverse_bubble", newReverseBubble);
-                editorProtected.putBoolean("enable_reverse_bubble", newReverseBubble);
+
+            if (!current.taskBarMode.equals(saved.taskBarMode)) {
+                editorNormal.putString("taskBarMode", current.taskBarMode).putBoolean("IsPrefsInitiated", true);
+                editorProtected.putString("taskBarMode", current.taskBarMode).putBoolean("IsPrefsInitiated", true);
+                logMessage("1".equals(current.taskBarMode) ? R.string.taskbar_enabled : R.string.taskbar_disabled);
                 changed = true;
                 dismissChanged = true;
             }
 
-            MaterialSwitch overflowAllAppsSwitch = findViewById(R.id.overflow_all_apps_switch);
-            boolean oldOverflowAllApps = prefsProtected.getBoolean("overflow_all_apps", dev.beyman.pixeltaskbarenabler.utils.DefaultSettings.getBoolean("overflow_all_apps"));
-            boolean newOverflowAllApps = overflowAllAppsSwitch != null && overflowAllAppsSwitch.isChecked();
-            if (newOverflowAllApps != oldOverflowAllApps) {
-                editorNormal.putBoolean("overflow_all_apps", newOverflowAllApps);
-                editorProtected.putBoolean("overflow_all_apps", newOverflowAllApps);
+            if (current.taskbarScale != saved.taskbarScale) {
+                editorNormal.putInt("taskbar_scale", current.taskbarScale);
+                editorProtected.putInt("taskbar_scale", current.taskbarScale);
+                logMessage(R.string.taskbar_scale_saved, current.taskbarScale);
+                changed = true;
+            }
+
+            if (current.gridHeaderScale != saved.gridHeaderScale) {
+                editorNormal.putInt("grid_header_scale", current.gridHeaderScale);
+                editorProtected.putInt("grid_header_scale", current.gridHeaderScale);
+                logMessage(R.string.header_scale_saved, current.gridHeaderScale);
+                changed = true;
+            }
+
+            if (current.mobileHeaderScale != saved.mobileHeaderScale) {
+                editorNormal.putInt("mobile_header_scale", current.mobileHeaderScale);
+                editorProtected.putInt("mobile_header_scale", current.mobileHeaderScale);
+                logMessage(R.string.header_scale_saved, current.mobileHeaderScale);
+                changed = true;
+            }
+
+            if (current.taskbarIconCount != saved.taskbarIconCount) {
+                editorNormal.putInt("taskbar_icon_count", current.taskbarIconCount);
+                editorProtected.putInt("taskbar_icon_count", current.taskbarIconCount);
+                changed = true;
+            }
+
+            if (current.mobileRecents != saved.mobileRecents) {
+                editorNormal.putBoolean("mobile_recents", current.mobileRecents);
+                editorProtected.putBoolean("mobile_recents", current.mobileRecents);
+                logMessage(current.mobileRecents ? R.string.mobile_recents_enabled : R.string.mobile_recents_disabled);
+                changed = true;
+            }
+
+            if (current.reverseBubble != saved.reverseBubble) {
+                editorNormal.putBoolean("enable_reverse_bubble", current.reverseBubble);
+                editorProtected.putBoolean("enable_reverse_bubble", current.reverseBubble);
                 changed = true;
                 dismissChanged = true;
             }
 
-            if (!newDismissPosition.equals(oldDismissPosition)) {
-                editorNormal.putString("dismiss_position", newDismissPosition);
-                editorProtected.putString("dismiss_position", newDismissPosition);
+            if (current.overflowAllApps != saved.overflowAllApps) {
+                editorNormal.putBoolean("overflow_all_apps", current.overflowAllApps);
+                editorProtected.putBoolean("overflow_all_apps", current.overflowAllApps);
+                changed = true;
+                dismissChanged = true;
+            }
+
+            if (current.backdropOpacity != saved.backdropOpacity) {
+                editorNormal.putInt("bubble_backdrop_opacity", current.backdropOpacity);
+                editorProtected.putInt("bubble_backdrop_opacity", current.backdropOpacity);
+                logMessage(R.string.bubble_backdrop_opacity_saved, current.backdropOpacity);
+                changed = true;
+                dismissChanged = true;
+            }
+
+            if (current.backdropBlur != saved.backdropBlur) {
+                editorNormal.putBoolean("bubble_backdrop_blur", current.backdropBlur);
+                editorProtected.putBoolean("bubble_backdrop_blur", current.backdropBlur);
+                changed = true;
+                dismissChanged = true;
+            }
+
+            if (current.backdropBlurRadius != saved.backdropBlurRadius) {
+                editorNormal.putInt("bubble_backdrop_blur_radius", current.backdropBlurRadius);
+                editorProtected.putInt("bubble_backdrop_blur_radius", current.backdropBlurRadius);
+                logMessage(R.string.bubble_backdrop_blur_radius_saved, current.backdropBlurRadius);
+                changed = true;
+                dismissChanged = true;
+            }
+
+            if (current.allAppsBlurRadius != saved.allAppsBlurRadius) {
+                editorNormal.putInt("all_apps_blur_radius", current.allAppsBlurRadius);
+                editorProtected.putInt("all_apps_blur_radius", current.allAppsBlurRadius);
+                logMessage(R.string.all_apps_blur_radius_saved, current.allAppsBlurRadius);
+                changed = true;
+                dismissChanged = true;
+            }
+
+            if (current.customBackdropColorEnabled != saved.customBackdropColorEnabled) {
+                editorNormal.putBoolean("bubble_backdrop_custom_color_enabled", current.customBackdropColorEnabled);
+                editorProtected.putBoolean("bubble_backdrop_custom_color_enabled", current.customBackdropColorEnabled);
+                changed = true;
+                dismissChanged = true;
+            }
+
+            if (current.customBackdropColor != saved.customBackdropColor) {
+                editorNormal.putInt("bubble_backdrop_custom_color", current.customBackdropColor);
+                editorProtected.putInt("bubble_backdrop_custom_color", current.customBackdropColor);
+                changed = true;
+                dismissChanged = true;
+            }
+
+            if (current.customAllAppsColorEnabled != saved.customAllAppsColorEnabled) {
+                editorNormal.putBoolean("all_apps_custom_color_enabled", current.customAllAppsColorEnabled);
+                editorProtected.putBoolean("all_apps_custom_color_enabled", current.customAllAppsColorEnabled);
+                changed = true;
+                dismissChanged = true;
+            }
+
+            if (current.customAllAppsColor != saved.customAllAppsColor) {
+                editorNormal.putInt("all_apps_custom_color", current.customAllAppsColor);
+                editorProtected.putInt("all_apps_custom_color", current.customAllAppsColor);
+                changed = true;
+                dismissChanged = true;
+            }
+
+            if (current.customAllAppsTextColorEnabled != saved.customAllAppsTextColorEnabled) {
+                editorNormal.putBoolean("all_apps_custom_text_color_enabled", current.customAllAppsTextColorEnabled);
+                editorProtected.putBoolean("all_apps_custom_text_color_enabled", current.customAllAppsTextColorEnabled);
+                changed = true;
+                dismissChanged = true;
+            }
+
+            if (current.customAllAppsTextColor != saved.customAllAppsTextColor) {
+                editorNormal.putInt("all_apps_custom_text_color", current.customAllAppsTextColor);
+                editorProtected.putInt("all_apps_custom_text_color", current.customAllAppsTextColor);
+                changed = true;
+                dismissChanged = true;
+            }
+
+            if (!current.customBackdropColorRole.equals(saved.customBackdropColorRole)) {
+                editorNormal.putString("bubble_backdrop_custom_color_role", current.customBackdropColorRole);
+                editorProtected.putString("bubble_backdrop_custom_color_role", current.customBackdropColorRole);
+                changed = true;
+                dismissChanged = true;
+            }
+
+            if (!current.customAllAppsColorRole.equals(saved.customAllAppsColorRole)) {
+                editorNormal.putString("all_apps_custom_color_role", current.customAllAppsColorRole);
+                editorProtected.putString("all_apps_custom_color_role", current.customAllAppsColorRole);
+                changed = true;
+                dismissChanged = true;
+            }
+
+            if (!current.customAllAppsTextColorRole.equals(saved.customAllAppsTextColorRole)) {
+                editorNormal.putString("all_apps_custom_text_color_role", current.customAllAppsTextColorRole);
+                editorProtected.putString("all_apps_custom_text_color_role", current.customAllAppsTextColorRole);
+                changed = true;
+                dismissChanged = true;
+            }
+
+            if (!current.dismissPosition.equals(saved.dismissPosition)) {
+                editorNormal.putString("dismiss_position", current.dismissPosition);
+                editorProtected.putString("dismiss_position", current.dismissPosition);
                 changed = true;
                 dismissChanged = true;
             }
@@ -247,7 +382,7 @@ public class MainActivity extends AppCompatActivity {
                     restartSystemUI();
                 }
             }
-            
+
             setButtonEnabled(false);
         });
 
@@ -272,6 +407,16 @@ public class MainActivity extends AppCompatActivity {
             showSettingsDialog();
         });
 
+        View btnRestartServices = findViewById(R.id.btnRestartServices);
+        if (btnRestartServices != null) {
+            btnRestartServices.setOnClickListener(v -> {
+                vibrate(v, VibrateType.VIRTUAL_KEY);
+                Toast.makeText(this, R.string.restarting_systemui_launcher, Toast.LENGTH_SHORT).show();
+                restartLauncher();
+                restartSystemUI();
+            });
+        }
+
         // Write to both regular and device-protected storage to ensure RemotePreferences reads it regardless of DirectBoot state.
         String prefName = BuildConfig.APPLICATION_ID + "_preferences";
         prefsNormal = getSharedPreferences(prefName, MODE_PRIVATE);
@@ -293,223 +438,142 @@ public class MainActivity extends AppCompatActivity {
         // Since logs view is not immediately available, we don't need to populate logTextView here.
         // It will be populated when showLogsBottomSheet() is called.
 
-        // TaskbarActivator reads taskBarMode as String! "1" is ON, "0" is OFF
+        // TaskbarActivator & SystemUiActivator read taskBarMode as String! "1" is ON, "0" is OFF
         String currentMode = prefsProtected.getString("taskBarMode", dev.beyman.pixeltaskbarenabler.utils.DefaultSettings.getString("taskBarMode"));
         boolean isEnabled = "1".equals(currentMode);
 
-        MaterialSwitch mobileRecentsSwitch = findViewById(R.id.mobile_recents_switch);
-
         taskbarSwitch.setChecked(isEnabled);
-        mobileRecentsSwitch.setEnabled(isEnabled);
+        taskbarSwitch.setOnCheckedChangeListener((buttonView, isChecked) -> {
+            vibrate(buttonView, VibrateType.CLOCK_TICK);
+            if (isRestoringState) return;
+            saveStateForUndo();
+            refreshAllSettingsState();
+            updateCurrentUIState();
+            setButtonEnabled(hasPendingChanges());
+        });
 
-        boolean isMobileRecentsEnabled = prefsProtected.getBoolean("mobile_recents", dev.beyman.pixeltaskbarenabler.utils.DefaultSettings.getBoolean("mobile_recents"));
-        mobileRecentsSwitch.setChecked(isMobileRecentsEnabled);
-        
+        setupToggleSwitch(R.id.mobile_recents_switch, "mobile_recents");
+        setupToggleSwitch(R.id.reverse_bubble_switch, "enable_reverse_bubble");
+        setupToggleSwitch(R.id.overflow_all_apps_switch, "overflow_all_apps");
+        setupToggleSwitch(R.id.bubble_backdrop_blur_switch, "bubble_backdrop_blur");
+        setupToggleSwitch(R.id.bubble_backdrop_custom_color_switch, "bubble_backdrop_custom_color_enabled");
+        setupToggleSwitch(R.id.all_apps_custom_color_switch, "all_apps_custom_color_enabled");
+        setupToggleSwitch(R.id.all_apps_custom_text_color_switch, "all_apps_custom_text_color_enabled");
 
+        setupPrefSlider(R.id.taskbar_icon_count_slider, R.id.taskbar_icon_count_label,
+                R.string.taskbar_icon_count_label_format, "taskbar_icon_count");
+        setupPrefSlider(R.id.taskbar_scale_slider, R.id.taskbar_scale_label,
+                R.string.taskbar_scale_label_format, "taskbar_scale");
+        setupPrefSlider(R.id.grid_header_scale_slider, R.id.grid_header_scale_label,
+                R.string.grid_header_scale_label_format, "grid_header_scale");
+        setupPrefSlider(R.id.mobile_header_scale_slider, R.id.mobile_header_scale_label,
+                R.string.mobile_header_scale_label_format, "mobile_header_scale");
+        setupPrefSlider(R.id.bubble_backdrop_opacity_slider, R.id.bubble_backdrop_opacity_label,
+                R.string.bubble_backdrop_opacity_label_format, "bubble_backdrop_opacity");
+        setupPrefSlider(R.id.bubble_backdrop_blur_radius_slider, R.id.bubble_backdrop_blur_radius_label,
+                R.string.bubble_backdrop_blur_radius_label_format, "bubble_backdrop_blur_radius");
+        setupPrefSlider(R.id.all_apps_blur_radius_slider, R.id.all_apps_blur_radius_label,
+                R.string.all_apps_blur_radius_label_format, "all_apps_blur_radius");
 
-        MaterialSwitch reverseBubbleSwitch = findViewById(R.id.reverse_bubble_switch);
-        com.google.android.material.card.MaterialCardView cardDismissPosition = findViewById(R.id.card_dismiss_position);
+        pendingCustomBackdropColor = prefsProtected.getInt("bubble_backdrop_custom_color",
+                dev.beyman.pixeltaskbarenabler.utils.DefaultSettings.getInt("bubble_backdrop_custom_color"));
+        pendingCustomAllAppsColor = prefsProtected.getInt("all_apps_custom_color",
+                dev.beyman.pixeltaskbarenabler.utils.DefaultSettings.getInt("all_apps_custom_color"));
+        pendingCustomAllAppsTextColor = prefsProtected.getInt("all_apps_custom_text_color",
+                dev.beyman.pixeltaskbarenabler.utils.DefaultSettings.getInt("all_apps_custom_text_color"));
+        pendingBackdropColorRole = prefsProtected.getString("bubble_backdrop_custom_color_role",
+                dev.beyman.pixeltaskbarenabler.utils.DefaultSettings.getString("bubble_backdrop_custom_color_role"));
+        pendingAllAppsColorRole = prefsProtected.getString("all_apps_custom_color_role",
+                dev.beyman.pixeltaskbarenabler.utils.DefaultSettings.getString("all_apps_custom_color_role"));
+        pendingAllAppsTextColorRole = prefsProtected.getString("all_apps_custom_text_color_role",
+                dev.beyman.pixeltaskbarenabler.utils.DefaultSettings.getString("all_apps_custom_text_color_role"));
+        updateAllColorPreviews();
 
-        boolean isReverseBubbleEnabled = prefsProtected.getBoolean("enable_reverse_bubble", dev.beyman.pixeltaskbarenabler.utils.DefaultSettings.getBoolean("enable_reverse_bubble"));
-        if (reverseBubbleSwitch != null) {
-            reverseBubbleSwitch.setChecked(isReverseBubbleEnabled);
-            if (cardDismissPosition != null) {
-                cardDismissPosition.setEnabled(isReverseBubbleEnabled);
-                cardDismissPosition.setAlpha(isReverseBubbleEnabled ? 1.0f : 0.5f);
-            }
-            reverseBubbleSwitch.setOnCheckedChangeListener((buttonView, isChecked) -> {
-                vibrate(buttonView, VibrateType.CLOCK_TICK);
-                if (isRestoringState) return;
-                saveStateForUndo();
-                updateSecondaryContainersAlpha(taskbarSwitch.isChecked(), isChecked);
-                setButtonEnabled(true);
-                updateCurrentUIState();
+        com.google.android.material.card.MaterialCardView cardCustomColor = findViewById(R.id.card_bubble_backdrop_custom_color);
+        if (cardCustomColor != null) {
+            cardCustomColor.setOnClickListener(v -> {
+                if (!v.isEnabled()) return;
+                vibrate(v, VibrateType.VIRTUAL_KEY);
+                dev.beyman.pixeltaskbarenabler.ui.ColorPickerDialog.show(
+                        this, prefsNormal,
+                        getString(R.string.bubble_backdrop_custom_color_picker_title),
+                        pendingCustomBackdropColor, pendingBackdropColorRole,
+                        resolveThemeDefaultColor(android.R.color.system_accent1_200, android.R.color.system_accent1_800, 0xFF),
+                        dev.beyman.pixeltaskbarenabler.utils.ThemeColorRoles.ROLE_BACKDROP_ACCENT,
+                        (picked, pickedRole) -> {
+                            String nextRole = pickedRole != null ? pickedRole : "";
+                            if (picked != pendingCustomBackdropColor || !nextRole.equals(pendingBackdropColorRole)) {
+                                saveStateForUndo();
+                                pendingCustomBackdropColor = picked;
+                                pendingBackdropColorRole = nextRole;
+                                updateAllColorPreviews();
+                                updateCurrentUIState();
+                                setButtonEnabled(hasPendingChanges());
+                            }
+                        });
             });
         }
 
-        MaterialSwitch overflowAllAppsSwitchInit = findViewById(R.id.overflow_all_apps_switch);
-        if (overflowAllAppsSwitchInit != null) {
-            overflowAllAppsSwitchInit.setChecked(prefsProtected.getBoolean("overflow_all_apps", dev.beyman.pixeltaskbarenabler.utils.DefaultSettings.getBoolean("overflow_all_apps")));
-            overflowAllAppsSwitchInit.setOnCheckedChangeListener((buttonView, isChecked) -> {
-                vibrate(buttonView, VibrateType.CLOCK_TICK);
-                if (isRestoringState) return;
-                setButtonEnabled(true);
+        com.google.android.material.card.MaterialCardView cardAllAppsColor = findViewById(R.id.card_all_apps_custom_color);
+        if (cardAllAppsColor != null) {
+            cardAllAppsColor.setOnClickListener(v -> {
+                if (!v.isEnabled()) return;
+                vibrate(v, VibrateType.VIRTUAL_KEY);
+                dev.beyman.pixeltaskbarenabler.ui.ColorPickerDialog.show(
+                        this, prefsNormal,
+                        getString(R.string.all_apps_custom_color_picker_title),
+                        pendingCustomAllAppsColor, pendingAllAppsColorRole,
+                        resolveThemeDefaultColor(android.R.color.system_accent1_800, android.R.color.system_primary_dark, 0xA6),
+                        dev.beyman.pixeltaskbarenabler.utils.ThemeColorRoles.ROLE_PRIMARY_SURFACE,
+                        (picked, pickedRole) -> {
+                            String nextRole = pickedRole != null ? pickedRole : "";
+                            if (picked != pendingCustomAllAppsColor || !nextRole.equals(pendingAllAppsColorRole)) {
+                                saveStateForUndo();
+                                pendingCustomAllAppsColor = picked;
+                                pendingAllAppsColorRole = nextRole;
+                                updateAllColorPreviews();
+                                updateCurrentUIState();
+                                setButtonEnabled(hasPendingChanges());
+                            }
+                        });
+            });
+        }
+
+        com.google.android.material.card.MaterialCardView cardAllAppsTextColor = findViewById(R.id.card_all_apps_custom_text_color);
+        if (cardAllAppsTextColor != null) {
+            cardAllAppsTextColor.setOnClickListener(v -> {
+                if (!v.isEnabled()) return;
+                vibrate(v, VibrateType.VIRTUAL_KEY);
+                dev.beyman.pixeltaskbarenabler.ui.ColorPickerDialog.show(
+                        this, prefsNormal,
+                        getString(R.string.all_apps_custom_text_color_picker_title),
+                        pendingCustomAllAppsTextColor, pendingAllAppsTextColorRole,
+                        resolveThemeDefaultColor(android.R.color.system_on_surface_dark, android.R.color.system_on_surface_light, 0xFF),
+                        dev.beyman.pixeltaskbarenabler.utils.ThemeColorRoles.ROLE_ON_SURFACE,
+                        (picked, pickedRole) -> {
+                            String nextRole = pickedRole != null ? pickedRole : "";
+                            if (picked != pendingCustomAllAppsTextColor || !nextRole.equals(pendingAllAppsTextColorRole)) {
+                                saveStateForUndo();
+                                pendingCustomAllAppsTextColor = picked;
+                                pendingAllAppsTextColorRole = nextRole;
+                                updateAllColorPreviews();
+                                updateCurrentUIState();
+                                setButtonEnabled(hasPendingChanges());
+                            }
+                        });
             });
         }
 
         pendingDismissPosition = prefsProtected.getString("dismiss_position", dev.beyman.pixeltaskbarenabler.utils.DefaultSettings.getString("dismiss_position"));
         updateDismissPositionDesc();
-
+        com.google.android.material.card.MaterialCardView cardDismissPosition = findViewById(R.id.card_dismiss_position);
         if (cardDismissPosition != null) {
             cardDismissPosition.setOnClickListener(v -> {
+                if (!v.isEnabled()) return;
                 vibrate(v, VibrateType.VIRTUAL_KEY);
                 showDismissPositionBottomSheet();
             });
         }
-
-        com.google.android.material.slider.Slider taskbarScaleSlider = findViewById(R.id.taskbar_scale_slider);
-        TextView taskbarScaleLabel = findViewById(R.id.taskbar_scale_label);
-        int currentTaskbarScale = prefsProtected.getInt("taskbar_scale", dev.beyman.pixeltaskbarenabler.utils.DefaultSettings.getInt("taskbar_scale"));
-        taskbarScaleSlider.setValue(currentTaskbarScale);
-        taskbarScaleLabel.setText(getString(R.string.taskbar_scale_label_format, currentTaskbarScale));
-        taskbarScaleSlider.setEnabled(isEnabled);
-
-        com.google.android.material.slider.Slider gridHeaderScaleSlider = findViewById(R.id.grid_header_scale_slider);
-        TextView gridHeaderScaleLabel = findViewById(R.id.grid_header_scale_label);
-        int currentGridHeaderScale = prefsProtected.getInt("grid_header_scale", dev.beyman.pixeltaskbarenabler.utils.DefaultSettings.getInt("grid_header_scale"));
-        gridHeaderScaleSlider.setValue(currentGridHeaderScale);
-        gridHeaderScaleLabel.setText(getString(R.string.grid_header_scale_label_format, currentGridHeaderScale));
-        
-        com.google.android.material.slider.Slider mobileHeaderScaleSlider = findViewById(R.id.mobile_header_scale_slider);
-        TextView mobileHeaderScaleLabel = findViewById(R.id.mobile_header_scale_label);
-        int currentMobileHeaderScale = prefsProtected.getInt("mobile_header_scale", dev.beyman.pixeltaskbarenabler.utils.DefaultSettings.getInt("mobile_header_scale"));
-        if (mobileHeaderScaleSlider != null) {
-            mobileHeaderScaleSlider.setValue(currentMobileHeaderScale);
-            mobileHeaderScaleLabel.setText(getString(R.string.mobile_header_scale_label_format, currentMobileHeaderScale));
-        }
-
-        com.google.android.material.slider.Slider taskbarIconCountSlider = findViewById(R.id.taskbar_icon_count_slider);
-        TextView taskbarIconCountLabel = findViewById(R.id.taskbar_icon_count_label);
-        int currentIconCount = prefsProtected.getInt("taskbar_icon_count", dev.beyman.pixeltaskbarenabler.utils.DefaultSettings.getInt("taskbar_icon_count"));
-        taskbarIconCountSlider.setValue(currentIconCount);
-        taskbarIconCountLabel.setText(getString(R.string.taskbar_icon_count_label_format, currentIconCount));
-        taskbarIconCountSlider.setEnabled(isEnabled);
-
-        setupSliderTouchInterception(taskbarScaleSlider);
-        setupSliderTouchInterception(gridHeaderScaleSlider);
-        setupSliderTouchInterception(mobileHeaderScaleSlider);
-        setupSliderTouchInterception(taskbarIconCountSlider);
-
-        taskbarSwitch.setOnCheckedChangeListener((buttonView, isChecked) -> {
-            vibrate(buttonView, VibrateType.CLOCK_TICK);
-            if (isRestoringState) return;
-            saveStateForUndo();
-
-            mobileRecentsSwitch.setEnabled(isChecked);
-            
-            if (taskbarScaleSlider != null) taskbarScaleSlider.setEnabled(isChecked);
-            
-            if (taskbarIconCountSlider != null) taskbarIconCountSlider.setEnabled(isChecked);
-
-            updateSecondaryContainersAlpha(isChecked, reverseBubbleSwitch != null && reverseBubbleSwitch.isChecked());
-
-            String currentVal = prefsProtected.getString("taskBarMode", dev.beyman.pixeltaskbarenabler.utils.DefaultSettings.getString("taskBarMode"));
-            boolean currentlyEnabled = "1".equals(currentVal);
-            if (isChecked != currentlyEnabled) {
-                setButtonEnabled(true);
-            }
-            updateCurrentUIState();
-        });
-
-        taskbarScaleSlider.addOnChangeListener((slider, value, fromUser) -> {
-            taskbarScaleLabel.setText(getString(R.string.taskbar_scale_label_format, (int) value));
-            if (fromUser) vibrate(slider, VibrateType.CLOCK_TICK);
-        });
-
-        taskbarScaleSlider.addOnSliderTouchListener(new com.google.android.material.slider.Slider.OnSliderTouchListener() {
-            @Override
-            public void onStartTrackingTouch(@androidx.annotation.NonNull com.google.android.material.slider.Slider slider) {
-                saveStateForUndo();
-            }
-
-            @Override
-            public void onStopTrackingTouch(@androidx.annotation.NonNull com.google.android.material.slider.Slider slider) {
-                vibrate(slider, VibrateType.CLOCK_TICK);
-                int val = (int) slider.getValue();
-                int currentVal = prefsProtected.getInt("taskbar_scale", dev.beyman.pixeltaskbarenabler.utils.DefaultSettings.getInt("taskbar_scale"));
-                if (val != currentVal) {
-                    setButtonEnabled(true);
-                }
-                updateCurrentUIState();
-            }
-        });
-
-        gridHeaderScaleSlider.addOnChangeListener((slider, value, fromUser) -> {
-            gridHeaderScaleLabel.setText(getString(R.string.grid_header_scale_label_format, (int) value));
-            if (fromUser) vibrate(slider, VibrateType.CLOCK_TICK);
-        });
-
-        gridHeaderScaleSlider.addOnSliderTouchListener(new com.google.android.material.slider.Slider.OnSliderTouchListener() {
-            @Override
-            public void onStartTrackingTouch(@androidx.annotation.NonNull com.google.android.material.slider.Slider slider) {
-                saveStateForUndo();
-            }
-
-            @Override
-            public void onStopTrackingTouch(@androidx.annotation.NonNull com.google.android.material.slider.Slider slider) {
-                vibrate(slider, VibrateType.CLOCK_TICK);
-                int val = (int) slider.getValue();
-                int currentVal = prefsProtected.getInt("grid_header_scale", dev.beyman.pixeltaskbarenabler.utils.DefaultSettings.getInt("grid_header_scale"));
-                if (val != currentVal) {
-                    setButtonEnabled(true);
-                }
-                updateCurrentUIState();
-            }
-        });
-
-        if (mobileHeaderScaleSlider != null) {
-            mobileHeaderScaleSlider.addOnChangeListener((slider, value, fromUser) -> {
-                mobileHeaderScaleLabel.setText(getString(R.string.mobile_header_scale_label_format, (int) value));
-                if (fromUser) vibrate(slider, VibrateType.CLOCK_TICK);
-            });
-
-            mobileHeaderScaleSlider.addOnSliderTouchListener(new com.google.android.material.slider.Slider.OnSliderTouchListener() {
-                @Override
-                public void onStartTrackingTouch(@androidx.annotation.NonNull com.google.android.material.slider.Slider slider) {
-                    saveStateForUndo();
-                }
-
-                @Override
-                public void onStopTrackingTouch(@androidx.annotation.NonNull com.google.android.material.slider.Slider slider) {
-                    vibrate(slider, VibrateType.CLOCK_TICK);
-                    int val = (int) slider.getValue();
-                    int currentVal = prefsProtected.getInt("mobile_header_scale", dev.beyman.pixeltaskbarenabler.utils.DefaultSettings.getInt("mobile_header_scale"));
-                    if (val != currentVal) {
-                        setButtonEnabled(true);
-                    }
-                    updateCurrentUIState();
-                }
-            });
-        }
-
-        taskbarIconCountSlider.addOnChangeListener((slider, value, fromUser) -> {
-            taskbarIconCountLabel.setText(getString(R.string.taskbar_icon_count_label_format, (int) value));
-            if (fromUser) vibrate(slider, VibrateType.CLOCK_TICK);
-        });
-
-        taskbarIconCountSlider.addOnSliderTouchListener(new com.google.android.material.slider.Slider.OnSliderTouchListener() {
-            @Override
-            public void onStartTrackingTouch(@androidx.annotation.NonNull com.google.android.material.slider.Slider slider) {
-                saveStateForUndo();
-            }
-
-            @Override
-            public void onStopTrackingTouch(@androidx.annotation.NonNull com.google.android.material.slider.Slider slider) {
-                vibrate(slider, VibrateType.CLOCK_TICK);
-                int val = (int) slider.getValue();
-                int currentVal = prefsProtected.getInt("taskbar_icon_count", dev.beyman.pixeltaskbarenabler.utils.DefaultSettings.getInt("taskbar_icon_count"));
-                if (val != currentVal) {
-                    setButtonEnabled(true);
-                }
-                updateCurrentUIState();
-            }
-        });
-
-        mobileRecentsSwitch.setOnCheckedChangeListener((buttonView, isChecked) -> {
-            vibrate(buttonView, VibrateType.CLOCK_TICK);
-            if (isRestoringState) return;
-            saveStateForUndo();
-
-            updateSecondaryContainersAlpha(taskbarSwitch.isChecked(), reverseBubbleSwitch != null && reverseBubbleSwitch.isChecked());
-
-            boolean currentVal = prefsProtected.getBoolean("mobile_recents", dev.beyman.pixeltaskbarenabler.utils.DefaultSettings.getBoolean("mobile_recents"));
-            if (isChecked != currentVal) {
-                setButtonEnabled(true);
-            }
-            updateCurrentUIState();
-        });
-
-        // Accordeons have been removed in favor of static cards.
 
         androidx.core.widget.NestedScrollView mainScrollView = findViewById(R.id.main_scroll_view);
         if (mainScrollView != null) {
@@ -540,8 +604,9 @@ public class MainActivity extends AppCompatActivity {
         }
 
         updateHeaderIcon();
-        updateSecondaryContainersAlpha(isEnabled, isReverseBubbleEnabled);
+        refreshAllSettingsState();
         currentUIState = getUiState();
+        setButtonEnabled(false);
     }
 
     // =========================================================================
@@ -550,25 +615,76 @@ public class MainActivity extends AppCompatActivity {
 
     private SettingsState currentUIState;
 
+    private boolean isSwitchChecked(int switchId, String prefKey) {
+        MaterialSwitch sw = findViewById(switchId);
+        if (sw != null) return sw.isChecked();
+        return prefsProtected.getBoolean(prefKey, dev.beyman.pixeltaskbarenabler.utils.DefaultSettings.getBoolean(prefKey));
+    }
+
+    private int getSliderIntValue(int sliderId, String prefKey) {
+        com.google.android.material.slider.Slider s = findViewById(sliderId);
+        if (s != null) return (int) s.getValue();
+        return prefsProtected.getInt(prefKey, dev.beyman.pixeltaskbarenabler.utils.DefaultSettings.getInt(prefKey));
+    }
+
+    private SettingsState getSavedState() {
+        return new SettingsState(
+                prefsProtected.getString("taskBarMode", dev.beyman.pixeltaskbarenabler.utils.DefaultSettings.getString("taskBarMode")),
+                prefsProtected.getBoolean("mobile_recents", dev.beyman.pixeltaskbarenabler.utils.DefaultSettings.getBoolean("mobile_recents")),
+                prefsProtected.getInt("taskbar_scale", dev.beyman.pixeltaskbarenabler.utils.DefaultSettings.getInt("taskbar_scale")),
+                prefsProtected.getInt("grid_header_scale", dev.beyman.pixeltaskbarenabler.utils.DefaultSettings.getInt("grid_header_scale")),
+                prefsProtected.getInt("mobile_header_scale", dev.beyman.pixeltaskbarenabler.utils.DefaultSettings.getInt("mobile_header_scale")),
+                prefsProtected.getInt("taskbar_icon_count", dev.beyman.pixeltaskbarenabler.utils.DefaultSettings.getInt("taskbar_icon_count")),
+                prefsProtected.getBoolean("enable_reverse_bubble", dev.beyman.pixeltaskbarenabler.utils.DefaultSettings.getBoolean("enable_reverse_bubble")),
+                prefsProtected.getString("dismiss_position", dev.beyman.pixeltaskbarenabler.utils.DefaultSettings.getString("dismiss_position")),
+                prefsProtected.getBoolean("overflow_all_apps", dev.beyman.pixeltaskbarenabler.utils.DefaultSettings.getBoolean("overflow_all_apps")),
+                prefsProtected.getInt("bubble_backdrop_opacity", dev.beyman.pixeltaskbarenabler.utils.DefaultSettings.getInt("bubble_backdrop_opacity")),
+                prefsProtected.getBoolean("bubble_backdrop_blur", dev.beyman.pixeltaskbarenabler.utils.DefaultSettings.getBoolean("bubble_backdrop_blur")),
+                prefsProtected.getInt("bubble_backdrop_blur_radius", dev.beyman.pixeltaskbarenabler.utils.DefaultSettings.getInt("bubble_backdrop_blur_radius")),
+                prefsProtected.getInt("all_apps_blur_radius", dev.beyman.pixeltaskbarenabler.utils.DefaultSettings.getInt("all_apps_blur_radius")),
+                prefsProtected.getBoolean("bubble_backdrop_custom_color_enabled", dev.beyman.pixeltaskbarenabler.utils.DefaultSettings.getBoolean("bubble_backdrop_custom_color_enabled")),
+                prefsProtected.getInt("bubble_backdrop_custom_color", dev.beyman.pixeltaskbarenabler.utils.DefaultSettings.getInt("bubble_backdrop_custom_color")),
+                prefsProtected.getBoolean("all_apps_custom_color_enabled", dev.beyman.pixeltaskbarenabler.utils.DefaultSettings.getBoolean("all_apps_custom_color_enabled")),
+                prefsProtected.getInt("all_apps_custom_color", dev.beyman.pixeltaskbarenabler.utils.DefaultSettings.getInt("all_apps_custom_color")),
+                prefsProtected.getBoolean("all_apps_custom_text_color_enabled", dev.beyman.pixeltaskbarenabler.utils.DefaultSettings.getBoolean("all_apps_custom_text_color_enabled")),
+                prefsProtected.getInt("all_apps_custom_text_color", dev.beyman.pixeltaskbarenabler.utils.DefaultSettings.getInt("all_apps_custom_text_color")),
+                prefsProtected.getString("bubble_backdrop_custom_color_role", dev.beyman.pixeltaskbarenabler.utils.DefaultSettings.getString("bubble_backdrop_custom_color_role")),
+                prefsProtected.getString("all_apps_custom_color_role", dev.beyman.pixeltaskbarenabler.utils.DefaultSettings.getString("all_apps_custom_color_role")),
+                prefsProtected.getString("all_apps_custom_text_color_role", dev.beyman.pixeltaskbarenabler.utils.DefaultSettings.getString("all_apps_custom_text_color_role"))
+        );
+    }
+
     private SettingsState getUiState() {
         MaterialSwitch taskbarSwitch = findViewById(R.id.taskbar_switch);
-        MaterialSwitch mobileRecentsSwitch = findViewById(R.id.mobile_recents_switch);
-        com.google.android.material.slider.Slider taskbarScaleSlider = findViewById(R.id.taskbar_scale_slider);
-        com.google.android.material.slider.Slider gridHeaderScaleSlider = findViewById(R.id.grid_header_scale_slider);
-        com.google.android.material.slider.Slider mobileHeaderScaleSlider = findViewById(R.id.mobile_header_scale_slider);
-        com.google.android.material.slider.Slider taskbarIconCountSlider = findViewById(R.id.taskbar_icon_count_slider);
-        MaterialSwitch reverseBubbleSwitch = findViewById(R.id.reverse_bubble_switch);
-
+        String mode = taskbarSwitch != null && taskbarSwitch.isChecked() ? "1" : "0";
         return new SettingsState(
-            taskbarSwitch != null && taskbarSwitch.isChecked() ? "1" : "0",
-            mobileRecentsSwitch != null && mobileRecentsSwitch.isChecked(),
-            taskbarScaleSlider != null ? (int) taskbarScaleSlider.getValue() : 100,
-            gridHeaderScaleSlider != null ? (int) gridHeaderScaleSlider.getValue() : 70,
-            mobileHeaderScaleSlider != null ? (int) mobileHeaderScaleSlider.getValue() : 70,
-            taskbarIconCountSlider != null ? (int) taskbarIconCountSlider.getValue() : 4,
-            reverseBubbleSwitch != null && reverseBubbleSwitch.isChecked(),
-            pendingDismissPosition
+                mode,
+                isSwitchChecked(R.id.mobile_recents_switch, "mobile_recents"),
+                getSliderIntValue(R.id.taskbar_scale_slider, "taskbar_scale"),
+                getSliderIntValue(R.id.grid_header_scale_slider, "grid_header_scale"),
+                getSliderIntValue(R.id.mobile_header_scale_slider, "mobile_header_scale"),
+                getSliderIntValue(R.id.taskbar_icon_count_slider, "taskbar_icon_count"),
+                isSwitchChecked(R.id.reverse_bubble_switch, "enable_reverse_bubble"),
+                pendingDismissPosition != null ? pendingDismissPosition : dev.beyman.pixeltaskbarenabler.utils.DefaultSettings.getString("dismiss_position"),
+                isSwitchChecked(R.id.overflow_all_apps_switch, "overflow_all_apps"),
+                getSliderIntValue(R.id.bubble_backdrop_opacity_slider, "bubble_backdrop_opacity"),
+                isSwitchChecked(R.id.bubble_backdrop_blur_switch, "bubble_backdrop_blur"),
+                getSliderIntValue(R.id.bubble_backdrop_blur_radius_slider, "bubble_backdrop_blur_radius"),
+                getSliderIntValue(R.id.all_apps_blur_radius_slider, "all_apps_blur_radius"),
+                isSwitchChecked(R.id.bubble_backdrop_custom_color_switch, "bubble_backdrop_custom_color_enabled"),
+                pendingCustomBackdropColor,
+                isSwitchChecked(R.id.all_apps_custom_color_switch, "all_apps_custom_color_enabled"),
+                pendingCustomAllAppsColor,
+                isSwitchChecked(R.id.all_apps_custom_text_color_switch, "all_apps_custom_text_color_enabled"),
+                pendingCustomAllAppsTextColor,
+                pendingBackdropColorRole,
+                pendingAllAppsColorRole,
+                pendingAllAppsTextColorRole
         );
+    }
+
+    private boolean hasPendingChanges() {
+        return !getUiState().sameAs(getSavedState());
     }
 
     private void saveStateForUndo() {
@@ -585,120 +701,110 @@ public class MainActivity extends AppCompatActivity {
         }
     }
 
+    private void setSwitchChecked(int switchId, boolean checked) {
+        MaterialSwitch sw = findViewById(switchId);
+        if (sw != null && sw.isChecked() != checked) sw.setChecked(checked);
+    }
+
+    private void setSliderValueAndLabel(int sliderId, int labelId, int formatRes, int val) {
+        com.google.android.material.slider.Slider slider = findViewById(sliderId);
+        if (slider != null) setSliderValueSafe(slider, val);
+        TextView label = findViewById(labelId);
+        if (label != null && slider != null) {
+            label.setText(getString(formatRes, (int) slider.getValue()));
+        }
+    }
+
     private void applyState(SettingsState state) {
         isRestoringState = true;
 
-        MaterialSwitch taskbarSwitch = findViewById(R.id.taskbar_switch);
-        MaterialSwitch mobileRecentsSwitch = findViewById(R.id.mobile_recents_switch);
-        com.google.android.material.slider.Slider taskbarScaleSlider = findViewById(R.id.taskbar_scale_slider);
-        com.google.android.material.slider.Slider gridHeaderScaleSlider = findViewById(R.id.grid_header_scale_slider);
-        com.google.android.material.slider.Slider mobileHeaderScaleSlider = findViewById(R.id.mobile_header_scale_slider);
-        com.google.android.material.slider.Slider taskbarIconCountSlider = findViewById(R.id.taskbar_icon_count_slider);
+        setSwitchChecked(R.id.taskbar_switch, "1".equals(state.taskBarMode));
+        setSwitchChecked(R.id.mobile_recents_switch, state.mobileRecents);
+        setSwitchChecked(R.id.reverse_bubble_switch, state.reverseBubble);
+        setSwitchChecked(R.id.overflow_all_apps_switch, state.overflowAllApps);
+        setSwitchChecked(R.id.bubble_backdrop_blur_switch, state.backdropBlur);
+        setSwitchChecked(R.id.bubble_backdrop_custom_color_switch, state.customBackdropColorEnabled);
+        setSwitchChecked(R.id.all_apps_custom_color_switch, state.customAllAppsColorEnabled);
+        setSwitchChecked(R.id.all_apps_custom_text_color_switch, state.customAllAppsTextColorEnabled);
 
-        boolean isEnabled = "1".equals(state.taskBarMode);
-        if (taskbarSwitch != null) taskbarSwitch.setChecked(isEnabled);
-        if (mobileRecentsSwitch != null) {
-            mobileRecentsSwitch.setChecked(state.mobileRecents);
-            mobileRecentsSwitch.setEnabled(isEnabled);
-        }
+        setSliderValueAndLabel(R.id.taskbar_scale_slider, R.id.taskbar_scale_label,
+                R.string.taskbar_scale_label_format, state.taskbarScale);
+        setSliderValueAndLabel(R.id.grid_header_scale_slider, R.id.grid_header_scale_label,
+                R.string.grid_header_scale_label_format, state.gridHeaderScale);
+        setSliderValueAndLabel(R.id.mobile_header_scale_slider, R.id.mobile_header_scale_label,
+                R.string.mobile_header_scale_label_format, state.mobileHeaderScale);
+        setSliderValueAndLabel(R.id.taskbar_icon_count_slider, R.id.taskbar_icon_count_label,
+                R.string.taskbar_icon_count_label_format, state.taskbarIconCount);
+        setSliderValueAndLabel(R.id.bubble_backdrop_opacity_slider, R.id.bubble_backdrop_opacity_label,
+                R.string.bubble_backdrop_opacity_label_format, state.backdropOpacity);
+        setSliderValueAndLabel(R.id.bubble_backdrop_blur_radius_slider, R.id.bubble_backdrop_blur_radius_label,
+                R.string.bubble_backdrop_blur_radius_label_format, state.backdropBlurRadius);
+        setSliderValueAndLabel(R.id.all_apps_blur_radius_slider, R.id.all_apps_blur_radius_label,
+                R.string.all_apps_blur_radius_label_format, state.allAppsBlurRadius);
 
-        if (taskbarScaleSlider != null) {
-            taskbarScaleSlider.setValue(state.taskbarScale);
-            taskbarScaleSlider.setEnabled(isEnabled);
-        }
-
-        if (gridHeaderScaleSlider != null) {
-            gridHeaderScaleSlider.setValue(state.gridHeaderScale);
-        }
-
-        if (mobileHeaderScaleSlider != null) {
-            mobileHeaderScaleSlider.setValue(state.mobileHeaderScale);
-        }
-
-        if (taskbarIconCountSlider != null) {
-            taskbarIconCountSlider.setValue(state.taskbarIconCount);
-            taskbarIconCountSlider.setEnabled(isEnabled);
-        }
-
-        MaterialSwitch reverseBubbleSwitch = findViewById(R.id.reverse_bubble_switch);
-        if (reverseBubbleSwitch != null) {
-            reverseBubbleSwitch.setChecked(state.reverseBubble);
-        }
         pendingDismissPosition = state.dismissPosition;
         updateDismissPositionDesc();
 
-        updateSecondaryContainersAlpha(isEnabled, state.reverseBubble);
+        pendingCustomBackdropColor = state.customBackdropColor;
+        pendingCustomAllAppsColor = state.customAllAppsColor;
+        pendingCustomAllAppsTextColor = state.customAllAppsTextColor;
+        pendingBackdropColorRole = state.customBackdropColorRole;
+        pendingAllAppsColorRole = state.customAllAppsColorRole;
+        pendingAllAppsTextColorRole = state.customAllAppsTextColorRole;
+        updateAllColorPreviews();
+
+        refreshAllSettingsState();
 
         currentUIState = state;
         isRestoringState = false;
 
-        setButtonEnabled(true);
+        setButtonEnabled(hasPendingChanges());
         updateUndoRedoButtons();
     }
 
-    private void updateSecondaryContainersAlpha(boolean isEnabled, boolean isReverseBubble) {
-        float alpha = isEnabled ? 1.0f : 0.5f;
+    /**
+     * Single source of truth for enabling and dimming every settings card and interactive control
+     * according to whether the master module switch and any parent option are active.
+     */
+    private void refreshAllSettingsState() {
+        MaterialSwitch taskbarSwitch = findViewById(R.id.taskbar_switch);
+        boolean moduleEnabled = taskbarSwitch != null && taskbarSwitch.isChecked();
 
-        com.google.android.material.card.MaterialCardView cardTaskbarIconCount = findViewById(R.id.card_taskbar_icon_count);
-        if (cardTaskbarIconCount != null) {
-            cardTaskbarIconCount.setAlpha(alpha);
-            cardTaskbarIconCount.setEnabled(isEnabled);
-        }
-        com.google.android.material.card.MaterialCardView cardTaskbarScale = findViewById(R.id.card_taskbar_scale);
-        if (cardTaskbarScale != null) {
-            cardTaskbarScale.setAlpha(alpha);
-            cardTaskbarScale.setEnabled(isEnabled);
-        }
-        com.google.android.material.card.MaterialCardView cardMobileRecents = findViewById(R.id.card_mobile_recents);
-        if (cardMobileRecents != null) {
-            cardMobileRecents.setAlpha(alpha);
-            cardMobileRecents.setEnabled(isEnabled);
-        }
-        
-        MaterialSwitch mobileRecentsSwitch = findViewById(R.id.mobile_recents_switch);
-        boolean isMobileRecents = mobileRecentsSwitch != null && mobileRecentsSwitch.isChecked();
-        boolean gridHeaderEnabled = isEnabled && !isMobileRecents;
-        boolean mobileHeaderEnabled = isEnabled && isMobileRecents;
-        
-        com.google.android.material.card.MaterialCardView cardGridHeaderScale = findViewById(R.id.card_grid_header_scale);
-        if (cardGridHeaderScale != null) {
-            cardGridHeaderScale.setAlpha(gridHeaderEnabled ? 1.0f : 0.5f);
-            cardGridHeaderScale.setEnabled(gridHeaderEnabled);
-        }
-        com.google.android.material.slider.Slider gridHeaderScaleSlider = findViewById(R.id.grid_header_scale_slider);
-        if (gridHeaderScaleSlider != null) {
-            gridHeaderScaleSlider.setEnabled(gridHeaderEnabled);
-        }
+        boolean isMobileRecents = isSwitchChecked(R.id.mobile_recents_switch, "mobile_recents");
+        boolean isReverseBubble = isSwitchChecked(R.id.reverse_bubble_switch, "enable_reverse_bubble");
+        boolean isOverflowAllApps = isSwitchChecked(R.id.overflow_all_apps_switch, "overflow_all_apps");
+        boolean isBackdropBlur = isSwitchChecked(R.id.bubble_backdrop_blur_switch, "bubble_backdrop_blur");
+        boolean isCustomColor = isSwitchChecked(R.id.bubble_backdrop_custom_color_switch, "bubble_backdrop_custom_color_enabled");
+        boolean isCustomAllAppsColor = isSwitchChecked(R.id.all_apps_custom_color_switch, "all_apps_custom_color_enabled");
+        boolean isCustomAllAppsTextColor = isSwitchChecked(R.id.all_apps_custom_text_color_switch, "all_apps_custom_text_color_enabled");
 
-        com.google.android.material.card.MaterialCardView cardMobileHeaderScale = findViewById(R.id.card_mobile_header_scale);
-        if (cardMobileHeaderScale != null) {
-            cardMobileHeaderScale.setAlpha(mobileHeaderEnabled ? 1.0f : 0.5f);
-            cardMobileHeaderScale.setEnabled(mobileHeaderEnabled);
-        }
-        com.google.android.material.slider.Slider mobileHeaderScaleSlider = findViewById(R.id.mobile_header_scale_slider);
-        if (mobileHeaderScaleSlider != null) {
-            mobileHeaderScaleSlider.setEnabled(mobileHeaderEnabled);
-        }
-        com.google.android.material.card.MaterialCardView cardReverseBubble = findViewById(R.id.card_reverse_bubble);
-        if (cardReverseBubble != null) {
-            cardReverseBubble.setAlpha(alpha);
-            cardReverseBubble.setEnabled(isEnabled);
-        }
-        
-        com.google.android.material.card.MaterialCardView cardOverflowAllApps = findViewById(R.id.card_overflow_all_apps);
-        if (cardOverflowAllApps != null) {
-            cardOverflowAllApps.setAlpha(alpha);
-            cardOverflowAllApps.setEnabled(isEnabled);
-            MaterialSwitch overflowSwitch = findViewById(R.id.overflow_all_apps_switch);
-            if (overflowSwitch != null) overflowSwitch.setEnabled(isEnabled);
-        }
+        // Taskbar & Recents
+        setSliderCardEnabled(R.id.card_taskbar_icon_count, R.id.taskbar_icon_count_slider, moduleEnabled);
+        setSliderCardEnabled(R.id.card_taskbar_scale, R.id.taskbar_scale_slider, moduleEnabled);
+        setSwitchCardEnabled(R.id.card_mobile_recents, R.id.mobile_recents_switch, moduleEnabled);
+        setSliderCardEnabled(R.id.card_grid_header_scale, R.id.grid_header_scale_slider, moduleEnabled && !isMobileRecents);
+        setSliderCardEnabled(R.id.card_mobile_header_scale, R.id.mobile_header_scale_slider, moduleEnabled && isMobileRecents);
 
-        com.google.android.material.card.MaterialCardView cardDismissPosition = findViewById(R.id.card_dismiss_position);
-        if (cardDismissPosition != null) {
-            boolean dismissEnabled = isEnabled && isReverseBubble;
-            cardDismissPosition.setEnabled(dismissEnabled);
-            cardDismissPosition.setAlpha(dismissEnabled ? 1.0f : 0.5f);
-        }
+        // Bubbles
+        setSwitchCardEnabled(R.id.card_reverse_bubble, R.id.reverse_bubble_switch, moduleEnabled);
+        setClickableCardEnabled(R.id.card_dismiss_position, moduleEnabled && isReverseBubble);
+        setSwitchCardEnabled(R.id.card_overflow_all_apps, R.id.overflow_all_apps_switch, moduleEnabled);
+        setSliderCardEnabled(R.id.card_bubble_backdrop_opacity, R.id.bubble_backdrop_opacity_slider, moduleEnabled);
+        setSwitchCardEnabled(R.id.card_bubble_backdrop_blur, R.id.bubble_backdrop_blur_switch, moduleEnabled);
+        setSliderCardEnabled(R.id.card_bubble_backdrop_blur_radius, R.id.bubble_backdrop_blur_radius_slider,
+                moduleEnabled && isBackdropBlur);
+        setSliderCardEnabled(R.id.card_all_apps_blur_radius, R.id.all_apps_blur_radius_slider,
+                moduleEnabled && isOverflowAllApps);
+        setSwitchCardEnabled(R.id.card_all_apps_custom_color_enabled, R.id.all_apps_custom_color_switch,
+                moduleEnabled && isOverflowAllApps);
+        setClickableCardEnabled(R.id.card_all_apps_custom_color,
+                moduleEnabled && isOverflowAllApps && isCustomAllAppsColor);
+        setSwitchCardEnabled(R.id.card_all_apps_custom_text_color_enabled, R.id.all_apps_custom_text_color_switch,
+                moduleEnabled && isOverflowAllApps);
+        setClickableCardEnabled(R.id.card_all_apps_custom_text_color,
+                moduleEnabled && isOverflowAllApps && isCustomAllAppsTextColor);
+        setSwitchCardEnabled(R.id.card_bubble_backdrop_custom_color_enabled, R.id.bubble_backdrop_custom_color_switch, moduleEnabled);
+        setClickableCardEnabled(R.id.card_bubble_backdrop_custom_color, moduleEnabled && isCustomColor);
     }
 
     // =========================================================================
@@ -732,14 +838,20 @@ public class MainActivity extends AppCompatActivity {
             else radioGroup.check(R.id.radio_dismiss_center);
 
             radioGroup.setOnCheckedChangeListener((group, checkedId) -> {
-                if (checkedId == R.id.radio_dismiss_top) pendingDismissPosition = "TOP_MIDDLE";
-                else if (checkedId == R.id.radio_dismiss_left) pendingDismissPosition = "LEFT_MIDDLE";
-                else if (checkedId == R.id.radio_dismiss_right) pendingDismissPosition = "RIGHT_MIDDLE";
-                else if (checkedId == R.id.radio_dismiss_bottom) pendingDismissPosition = "BOTTOM_MIDDLE";
-                else pendingDismissPosition = dev.beyman.pixeltaskbarenabler.utils.DefaultSettings.getString("dismiss_position");
-                
-                updateDismissPositionDesc();
-                setButtonEnabled(true);
+                String next;
+                if (checkedId == R.id.radio_dismiss_top) next = "TOP_MIDDLE";
+                else if (checkedId == R.id.radio_dismiss_left) next = "LEFT_MIDDLE";
+                else if (checkedId == R.id.radio_dismiss_right) next = "RIGHT_MIDDLE";
+                else if (checkedId == R.id.radio_dismiss_bottom) next = "BOTTOM_MIDDLE";
+                else next = dev.beyman.pixeltaskbarenabler.utils.DefaultSettings.getString("dismiss_position");
+
+                if (!next.equals(pendingDismissPosition)) {
+                    saveStateForUndo();
+                    pendingDismissPosition = next;
+                    updateDismissPositionDesc();
+                    updateCurrentUIState();
+                    setButtonEnabled(hasPendingChanges());
+                }
                 dialog.dismiss();
             });
         }
@@ -1028,6 +1140,7 @@ public class MainActivity extends AppCompatActivity {
     @Override
     protected void onResume() {
         super.onResume();
+        if (prefsProtected != null) updateAllColorPreviews();
         // Back in the app after a while: the repository may have new commits or a new release
         if (lastWhatsNewLoad != 0L && System.currentTimeMillis() - lastWhatsNewLoad > 60_000L) loadWhatsNew();
     }
@@ -1340,6 +1453,136 @@ public class MainActivity extends AppCompatActivity {
 
     private void logMessage(int resId, Object... args) {
         logManager.logMessage(resId, args);
+    }
+
+    private void setSliderValueSafe(com.google.android.material.slider.Slider slider, float raw) {
+        float clamped = Math.max(slider.getValueFrom(), Math.min(slider.getValueTo(), raw));
+        float step = slider.getStepSize();
+        if (step > 0f) {
+            clamped = slider.getValueFrom() + Math.round((clamped - slider.getValueFrom()) / step) * step;
+            clamped = Math.max(slider.getValueFrom(), Math.min(slider.getValueTo(), clamped));
+        }
+        slider.setValue(clamped);
+    }
+
+    private void setupToggleSwitch(int switchId, String prefKey) {
+        MaterialSwitch sw = findViewById(switchId);
+        if (sw == null) return;
+        sw.setChecked(prefsProtected.getBoolean(prefKey,
+                dev.beyman.pixeltaskbarenabler.utils.DefaultSettings.getBoolean(prefKey)));
+        sw.setOnCheckedChangeListener((buttonView, isChecked) -> {
+            vibrate(buttonView, VibrateType.CLOCK_TICK);
+            if (isRestoringState) return;
+            saveStateForUndo();
+            refreshAllSettingsState();
+            updateCurrentUIState();
+            setButtonEnabled(hasPendingChanges());
+        });
+    }
+
+    private void setupPrefSlider(int sliderId, int labelId, int formatRes, String key) {
+        com.google.android.material.slider.Slider slider = findViewById(sliderId);
+        TextView label = findViewById(labelId);
+        if (slider == null || label == null) return;
+        int current = prefsProtected.getInt(key, dev.beyman.pixeltaskbarenabler.utils.DefaultSettings.getInt(key));
+        setSliderValueSafe(slider, current);
+        label.setText(getString(formatRes, (int) slider.getValue()));
+        setupSliderTouchInterception(slider);
+        slider.addOnChangeListener((s, value, fromUser) -> {
+            label.setText(getString(formatRes, (int) value));
+            if (fromUser) vibrate(s, VibrateType.CLOCK_TICK);
+        });
+        slider.addOnSliderTouchListener(new com.google.android.material.slider.Slider.OnSliderTouchListener() {
+            @Override
+            public void onStartTrackingTouch(@androidx.annotation.NonNull com.google.android.material.slider.Slider s) {
+                saveStateForUndo();
+            }
+
+            @Override
+            public void onStopTrackingTouch(@androidx.annotation.NonNull com.google.android.material.slider.Slider s) {
+                vibrate(s, VibrateType.CLOCK_TICK);
+                updateCurrentUIState();
+                setButtonEnabled(hasPendingChanges());
+            }
+        });
+    }
+
+    private int resolveThemeDefaultColor(int resDark, int resLight, int alpha) {
+        boolean dark = (getResources().getConfiguration().uiMode
+                & android.content.res.Configuration.UI_MODE_NIGHT_MASK) == android.content.res.Configuration.UI_MODE_NIGHT_YES;
+        try {
+            int c = getColor(dark ? resDark : resLight);
+            return ((alpha & 0xFF) << 24) | (c & 0x00FFFFFF);
+        } catch (Throwable ignored) {
+            return (alpha << 24) | 0x6750A4;
+        }
+    }
+
+    private void updateAllColorPreviews() {
+        boolean dark = (getResources().getConfiguration().uiMode
+                & android.content.res.Configuration.UI_MODE_NIGHT_MASK) == android.content.res.Configuration.UI_MODE_NIGHT_YES;
+        updateColorSwatchPreview(R.id.bubble_backdrop_custom_color_value,
+                R.id.bubble_backdrop_custom_color_swatch,
+                dev.beyman.pixeltaskbarenabler.utils.ThemeColorRoles.resolveArgb(
+                        this, pendingBackdropColorRole, dark, pendingCustomBackdropColor));
+        updateColorSwatchPreview(R.id.all_apps_custom_color_value,
+                R.id.all_apps_custom_color_swatch,
+                dev.beyman.pixeltaskbarenabler.utils.ThemeColorRoles.resolveArgb(
+                        this, pendingAllAppsColorRole, dark, pendingCustomAllAppsColor));
+        updateColorSwatchPreview(R.id.all_apps_custom_text_color_value,
+                R.id.all_apps_custom_text_color_swatch,
+                dev.beyman.pixeltaskbarenabler.utils.ThemeColorRoles.resolveArgb(
+                        this, pendingAllAppsTextColorRole, dark, pendingCustomAllAppsTextColor));
+    }
+
+    private void updateColorSwatchPreview(int valueViewId, int swatchViewId, int argb) {
+        TextView valueView = findViewById(valueViewId);
+        int a255 = (argb >>> 24) & 0xFF;
+        if (valueView != null) {
+            if (a255 >= 255) {
+                valueView.setText(String.format("#%06X", argb & 0x00FFFFFF));
+            } else {
+                int pct = Math.round(a255 * 100f / 255f);
+                valueView.setText(String.format("#%06X \u00B7 %d%%", argb & 0x00FFFFFF, pct));
+            }
+        }
+        View swatch = findViewById(swatchViewId);
+        if (swatch != null) {
+            android.graphics.drawable.GradientDrawable bg = new android.graphics.drawable.GradientDrawable();
+            bg.setShape(android.graphics.drawable.GradientDrawable.OVAL);
+            bg.setColor(0xFF000000 | (argb & 0x00FFFFFF));
+            bg.setStroke((int) android.util.TypedValue.applyDimension(
+                    android.util.TypedValue.COMPLEX_UNIT_DIP, 1.5f, getResources().getDisplayMetrics()), 0x40888888);
+            swatch.setBackground(bg);
+        }
+    }
+
+    private void setSwitchCardEnabled(int cardId, int switchId, boolean enabled) {
+        com.google.android.material.card.MaterialCardView card = findViewById(cardId);
+        if (card != null) {
+            card.setAlpha(enabled ? 1.0f : 0.5f);
+            card.setEnabled(enabled);
+        }
+        MaterialSwitch sw = findViewById(switchId);
+        if (sw != null) sw.setEnabled(enabled);
+    }
+
+    private void setSliderCardEnabled(int cardId, int sliderId, boolean enabled) {
+        com.google.android.material.card.MaterialCardView card = findViewById(cardId);
+        if (card != null) {
+            card.setAlpha(enabled ? 1.0f : 0.5f);
+            card.setEnabled(enabled);
+        }
+        com.google.android.material.slider.Slider slider = findViewById(sliderId);
+        if (slider != null) slider.setEnabled(enabled);
+    }
+
+    private void setClickableCardEnabled(int cardId, boolean enabled) {
+        com.google.android.material.card.MaterialCardView card = findViewById(cardId);
+        if (card == null) return;
+        card.setEnabled(enabled);
+        card.setClickable(enabled);
+        card.setAlpha(enabled ? 1.0f : 0.5f);
     }
 
     private void setButtonEnabled(boolean enabled) {

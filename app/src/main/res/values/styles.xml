@@ -82,6 +82,11 @@
 		<item name="cornerSizeBottomLeft">24dp</item>
 	</style>
 
+	<style name="ShapeAppearance.MyApp.ListItem.Single" parent="">
+		<item name="cornerFamily">rounded</item>
+		<item name="cornerSize">24dp</item>
+	</style>
+
 	<style name="ThemeOverlay.App.BottomSheetDialog" parent="ThemeOverlay.Material3.BottomSheetDialog">
 		<item name="bottomSheetStyle">@style/Widget.App.BottomSheet</item>
 		<item name="android:backgroundDimAmount">0.5</item>

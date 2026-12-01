@@ -8,37 +8,67 @@
 
 
     <!-- MainActivity Tabs & Titles -->
-    <string name="taskbar_settings">Taskbar Settings</string>
-    <string name="recents_settings">Recents Settings</string>
-    <string name="bubbles_settings">RECENT BUBBLES SETTINGS</string>
+    <string name="taskbar_settings">Taskbar</string>
+    <string name="recents_settings">Recents</string>
+    <string name="bubbles_settings">Bubbles</string>
 
     <!-- Switches & Settings -->
-    <string name="bottom_bubble_layout">Bottom Layout</string>
-    <string name="bottom_bubble_layout_desc">Move bubbles to bottom</string>
-    <string name="overflow_all_apps">All Apps in Overflow</string>
-    <string name="overflow_all_apps_desc">Show every installed app in the recent bubbles window</string>
-    <string name="dismiss_position">Dismiss Position</string>
-    <string name="dismiss_pos_bottom">Bottom Middle</string>
-    <string name="dismiss_pos_top">Top Middle</string>
-    <string name="dismiss_pos_left">Left Middle</string>
-    <string name="dismiss_pos_right">Right Middle</string>
+    <string name="bottom_bubble_layout">Bottom Bubbles</string>
+    <string name="bottom_bubble_layout_desc">Place floating bubble icons at the bottom for easier reach</string>
+    <string name="overflow_all_apps">Bubble Launcher</string>
+    <string name="overflow_all_apps_desc">Replace recent bubbles with a searchable app launcher</string>
+    <string name="dismiss_position">Dismiss Target</string>
+    <string name="bubble_backdrop_opacity_label_format">Backdrop Opacity: %1$d%%</string>
+    <string name="bubble_backdrop_opacity_desc">Adjusts the backdrop transparency behind bubbles</string>
+    <string name="bubble_backdrop_opacity_saved">Backdrop opacity saved: %1$d%%</string>
+    <string name="bubble_backdrop_blur">Backdrop Blur</string>
+    <string name="bubble_backdrop_blur_desc">Blur the screen behind bubbles and dismiss overlay</string>
+    <string name="bubble_backdrop_blur_radius_label_format">Backdrop Blur Intensity: %1$d dp</string>
+    <string name="bubble_backdrop_blur_radius_desc">Adjusts the blur strength behind bubbles</string>
+    <string name="bubble_backdrop_blur_radius_saved">Backdrop blur intensity saved: %1$d dp</string>
+    <string name="all_apps_blur_radius_label_format">Bubble Launcher Blur: %1$d dp</string>
+    <string name="all_apps_blur_radius_desc">Adjusts the blur strength of the Bubble Launcher panel (0 to disable)</string>
+    <string name="all_apps_blur_radius_saved">Bubble Launcher blur saved: %1$d dp</string>
+    <string name="bubble_backdrop_custom_color_enabled">Custom Backdrop Color</string>
+    <string name="bubble_backdrop_custom_color_enabled_desc">Use a custom color instead of the system accent color</string>
+    <string name="bubble_backdrop_custom_color_pick">Backdrop Color</string>
+    <string name="bubble_backdrop_custom_color_picker_title">Choose backdrop color</string>
+    <string name="bubble_backdrop_custom_color_theme">Theme colors</string>
+    <string name="bubble_backdrop_custom_color_presets">Presets</string>
+    <string name="bubble_backdrop_custom_color_hue">Hue</string>
+    <string name="bubble_backdrop_custom_color_saturation">Saturation</string>
+    <string name="bubble_backdrop_custom_color_brightness">Brightness</string>
+    <string name="bubble_backdrop_custom_color_apply">Select</string>
+    <string name="color_picker_saved_colors">Saved Colors</string>
+    <string name="all_apps_custom_color_enabled">Custom Bubble Launcher Color</string>
+    <string name="all_apps_custom_color_enabled_desc">Override the primary background color of Bubble Launcher</string>
+    <string name="all_apps_custom_color_pick">Bubble Launcher Color</string>
+    <string name="all_apps_custom_color_picker_title">Bubble Launcher Color</string>
+    <string name="all_apps_custom_text_color_enabled">Custom Bubble Launcher Text Color</string>
+    <string name="all_apps_custom_text_color_enabled_desc">Customize app labels, headers, and search text color</string>
+    <string name="all_apps_custom_text_color_pick">Bubble Launcher Text Color</string>
+    <string name="all_apps_custom_text_color_picker_title">Bubble Launcher Text Color</string>
+    <string name="dismiss_pos_bottom">Bottom Center</string>
+    <string name="dismiss_pos_top">Top Center</string>
+    <string name="dismiss_pos_left">Left Center</string>
+    <string name="dismiss_pos_right">Right Center</string>
     <string name="dismiss_pos_center">Center (Default)</string>
-    <string name="enable_taskbar">Enable Android Taskbar</string>
-    <string name="enable_taskbar_desc">Enables or disables the native taskbar</string>
-    <string name="force_mobile_recents">Force Mobile Recents</string>
-    <string name="force_mobile_recents_desc">Uses the tablet-style recents layout</string>
-    <string name="icon_count_desc">Maximum number of apps in the dock</string>
+    <string name="enable_taskbar">Enable Module</string>
+    <string name="enable_taskbar_desc">Enable taskbar, recents, and bubble customizations</string>
+    <string name="force_mobile_recents">Classic Mobile Recents</string>
+    <string name="force_mobile_recents_desc">Keep the single-row recents instead of the tablet grid</string>
+    <string name="icon_count_desc">Maximum number of apps shown in the taskbar</string>
     <string name="icon_scale_desc">Adjusts the dock icon size</string>
-    <string name="taskbar_scale_desc">Adjusts the overall taskbar size</string>
-    <string name="grid_header_scale_desc">Modifies the size in the grid recents view</string>
-    <string name="mobile_header_scale_desc">Modifies the size in the mobile recents view</string>
+    <string name="taskbar_scale_desc">Adjusts the overall height and icon size</string>
+    <string name="grid_header_scale_desc">Scale app headers in the tablet grid view</string>
+    <string name="mobile_header_scale_desc">Scale app headers in the classic recents view</string>
 
     <!-- Formatted Labels -->
     <string name="icon_scale_label_format">Icon Scale: %1$d%%</string>
-    <string name="taskbar_scale_label_format">Taskbar Scale: %1$d%%</string>
-    <string name="grid_header_scale_label_format">Grid Header Scale: %1$d%%</string>
-    <string name="mobile_header_scale_label_format">Mobile Header Scale: %1$d%%</string>
-    <string name="taskbar_icon_count_label_format">Icon Count: %1$d</string>
+    <string name="taskbar_scale_label_format">Taskbar Size: %1$d%%</string>
+    <string name="grid_header_scale_label_format">Grid Header Size: %1$d%%</string>
+    <string name="mobile_header_scale_label_format">Mobile Header Size: %1$d%%</string>
+    <string name="taskbar_icon_count_label_format">Pinned Apps: %1$d</string>
 
     <!-- Buttons -->
     <string name="apply_changes">Apply Changes</string>
@@ -101,12 +131,12 @@
     <string name="instruction_3">3. Grant root permissions to Pixel Taskbar Enabler from your
         manager, either <a href="https://github.com/tiann/KernelSU">KernelSU</a> or <a href="https://github.com/topjohnwu/Magisk">Magisk</a>.
     </string>
-    <string name="instruction_4">4. Turn on the switch above to enable the Taskbar and Enjoy!</string>
+    <string name="instruction_4">4. Turn on the Enable Module switch above and Enjoy!</string>
 
     <!-- Toast & Log Messages -->
     <string name="logs_cleared">Logs cleared</string>
-    <string name="taskbar_enabled">Taskbar enabled</string>
-    <string name="taskbar_disabled">Taskbar disabled</string>
+    <string name="taskbar_enabled">Module enabled</string>
+    <string name="taskbar_disabled">Module disabled</string>
     <string name="icon_scale_saved">Icon scale saved: %1$d%%</string>
     <string name="taskbar_scale_saved">Taskbar scale saved: %1$d%%</string>
     <string name="header_scale_saved">Header scale saved: %1$d%%</string>
@@ -125,7 +155,14 @@
     <string name="error_root_denied">Error: Root permissions denied.</string>
     <!-- Changelog -->
     <string name="changelog_title">Changelog</string>
-    <string name="changelog_text">1.4.1\n
+    <string name="changelog_text">1.4.2\n
+        - Bubble dismiss customization now applies only to bubbles (leaving PiP windows untouched)\n
+        - Uniform accent-tinted backdrop without gradient across all dismiss positions\n
+        - Directional enter/exit animations for the dismiss button (fade &amp; scale in center)\n
+        - Added drop shadows to the dismiss button and bubble icons\n
+        - Added edge padding for left, right, and top dismiss positions\n
+        \n
+        1.4.1\n
         - Added an icon to the check for updates button\n
         - Minor UI improvements\n
         \n
@@ -191,4 +228,6 @@
     <string name="update_allow_install">Allow this app to install updates, then try again</string>
     <string name="update_install_failed">Could not install the update: %1$s</string>
 
+    <string name="restart_systemui_launcher">Restart System UI &amp; Launcher</string>
+    <string name="restarting_systemui_launcher">Restarting System UI and Launcher…</string>
 </resources>
