@@ -8,7 +8,7 @@
 |---|---|
 
 <p align="center">
-  <img src="https://raw.githubusercontent.com/beymans-code/pixel-taskbar-enabler/main/PXTE%20beyman-dev.png" alt="Pixel Taskbar Enabler" width="300" />
+  <img src="https://raw.githubusercontent.com/beymans-code/pixel-taskbar-enabler/main/PXTE%20beyman-dev-NEW.png" alt="Pixel Taskbar Enabler" width="1000" />
 </p>
 
 
