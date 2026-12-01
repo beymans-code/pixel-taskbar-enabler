@@ -23,8 +23,8 @@ android {
 		applicationId = "dev.beyman.pixeltaskbarenabler"
 		minSdk = 35
 		targetSdk = 37
-		versionCode = 8
-		versionName = "1.4.2"
+		versionCode = 9
+		versionName = "1.4.3"
 		ndk {
 			//noinspection ChromeOsAbiSupport
 			abiFilters.add("arm64-v8a")
