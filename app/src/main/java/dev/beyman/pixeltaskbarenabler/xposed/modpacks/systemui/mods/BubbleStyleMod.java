@@ -43,6 +43,36 @@ public class BubbleStyleMod {
     /** Default backdrop opacity when the stack is fully expanded. */
     static final float DEFAULT_SCRIM_ALPHA = 0.50f;
 
+    /** Whether the bubble overflow / All-Apps button should sit on the left side. */
+    static boolean overflowOnLeft() {
+        try {
+            if (dev.beyman.pixeltaskbarenabler.xposed.XPrefs.Xprefs != null) {
+                return dev.beyman.pixeltaskbarenabler.xposed.XPrefs.Xprefs.getBoolean(
+                        "bubble_overflow_left",
+                        dev.beyman.pixeltaskbarenabler.utils.DefaultSettings.getBoolean("bubble_overflow_left"));
+            }
+        } catch (Throwable ignored) {}
+        return dev.beyman.pixeltaskbarenabler.utils.DefaultSettings.getBoolean("bubble_overflow_left");
+    }
+
+    private static void positionOverflowIfNeeded(Object stackView) {
+        if (!overflowOnLeft() || stackView == null) return;
+        try {
+            Object container = XposedHelpers.getObjectField(stackView, "mBubbleContainer");
+            Object overflow = XposedHelpers.getObjectField(stackView, "mBubbleOverflow");
+            if (!(container instanceof ViewGroup) || overflow == null) return;
+            Object iconObj = XposedHelpers.callMethod(overflow, "getIconView");
+            if (!(iconObj instanceof View)) return;
+            View iconView = (View) iconObj;
+            ViewGroup vg = (ViewGroup) container;
+            if (iconView.getParent() == vg && vg.indexOfChild(iconView) != 0) {
+                XposedHelpers.callMethod(vg, "reorderView", iconView, 0);
+            }
+        } catch (Throwable t) {
+            log("BubbleStyleMod: failed to reorder overflow icon: " + t);
+        }
+    }
+
     /** Configured backdrop opacity (0.0 - 1.0), defaulting to 50%. */
     static float scrimAlpha() {
         try {
@@ -770,6 +800,8 @@ public class BubbleStyleMod {
                 stackViewClass.before("showScrim").run(param -> {
                     if ((Boolean) param.args[0]) tintScrim(param.getThisObject());
                 });
+                stackViewClass.after("updateOverflow").run(param -> positionOverflowIfNeeded(param.getThisObject()));
+                stackViewClass.after("addBubble").run(param -> positionOverflowIfNeeded(param.getThisObject()));
             } else {
                 log("BubbleStyleMod: " + STACK_VIEW + " not found");
             }

@@ -17,7 +17,9 @@ public final class SettingsState {
     public final int gridHeaderScale;
     public final int mobileHeaderScale;
     public final int taskbarIconCount;
+    public final boolean taskbarAllAppsLeft;
     public final boolean reverseBubble;
+    public final boolean bubbleOverflowLeft;
     public final String dismissPosition;
     public final boolean overflowAllApps;
     public final int backdropOpacity;
@@ -41,7 +43,9 @@ public final class SettingsState {
             int gridHeaderScale,
             int mobileHeaderScale,
             int taskbarIconCount,
+            boolean taskbarAllAppsLeft,
             boolean reverseBubble,
+            boolean bubbleOverflowLeft,
             String dismissPosition,
             boolean overflowAllApps,
             int backdropOpacity,
@@ -63,7 +67,9 @@ public final class SettingsState {
         this.gridHeaderScale = gridHeaderScale;
         this.mobileHeaderScale = mobileHeaderScale;
         this.taskbarIconCount = taskbarIconCount;
+        this.taskbarAllAppsLeft = taskbarAllAppsLeft;
         this.reverseBubble = reverseBubble;
+        this.bubbleOverflowLeft = bubbleOverflowLeft;
         this.dismissPosition = dismissPosition != null ? dismissPosition : DefaultSettings.getString("dismiss_position");
         this.overflowAllApps = overflowAllApps;
         this.backdropOpacity = backdropOpacity;
@@ -93,7 +99,9 @@ public final class SettingsState {
                 prefs.getInt("grid_header_scale", DefaultSettings.getInt("grid_header_scale")),
                 prefs.getInt("mobile_header_scale", DefaultSettings.getInt("mobile_header_scale")),
                 prefs.getInt("taskbar_icon_count", DefaultSettings.getInt("taskbar_icon_count")),
+                prefs.getBoolean("taskbar_all_apps_left", DefaultSettings.getBoolean("taskbar_all_apps_left")),
                 prefs.getBoolean("enable_reverse_bubble", DefaultSettings.getBoolean("enable_reverse_bubble")),
+                prefs.getBoolean("bubble_overflow_left", DefaultSettings.getBoolean("bubble_overflow_left")),
                 prefs.getString("dismiss_position", DefaultSettings.getString("dismiss_position")),
                 prefs.getBoolean("overflow_all_apps", DefaultSettings.getBoolean("overflow_all_apps")),
                 prefs.getInt("bubble_backdrop_opacity", DefaultSettings.getInt("bubble_backdrop_opacity")),
@@ -124,7 +132,9 @@ public final class SettingsState {
                 DefaultSettings.getInt("grid_header_scale"),
                 DefaultSettings.getInt("mobile_header_scale"),
                 DefaultSettings.getInt("taskbar_icon_count"),
+                DefaultSettings.getBoolean("taskbar_all_apps_left"),
                 DefaultSettings.getBoolean("enable_reverse_bubble"),
+                DefaultSettings.getBoolean("bubble_overflow_left"),
                 DefaultSettings.getString("dismiss_position"),
                 DefaultSettings.getBoolean("overflow_all_apps"),
                 DefaultSettings.getInt("bubble_backdrop_opacity"),
@@ -155,7 +165,9 @@ public final class SettingsState {
                 && gridHeaderScale == o.gridHeaderScale
                 && mobileHeaderScale == o.mobileHeaderScale
                 && taskbarIconCount == o.taskbarIconCount
+                && taskbarAllAppsLeft == o.taskbarAllAppsLeft
                 && reverseBubble == o.reverseBubble
+                && bubbleOverflowLeft == o.bubbleOverflowLeft
                 && dismissPosition.equals(o.dismissPosition)
                 && overflowAllApps == o.overflowAllApps
                 && backdropOpacity == o.backdropOpacity
@@ -188,7 +200,9 @@ public final class SettingsState {
         private int gridHeaderScale;
         private int mobileHeaderScale;
         private int taskbarIconCount;
+        private boolean taskbarAllAppsLeft;
         private boolean reverseBubble;
+        private boolean bubbleOverflowLeft;
         private String dismissPosition;
         private boolean overflowAllApps;
         private int backdropOpacity;
@@ -212,7 +226,9 @@ public final class SettingsState {
             this.gridHeaderScale = source.gridHeaderScale;
             this.mobileHeaderScale = source.mobileHeaderScale;
             this.taskbarIconCount = source.taskbarIconCount;
+            this.taskbarAllAppsLeft = source.taskbarAllAppsLeft;
             this.reverseBubble = source.reverseBubble;
+            this.bubbleOverflowLeft = source.bubbleOverflowLeft;
             this.dismissPosition = source.dismissPosition;
             this.overflowAllApps = source.overflowAllApps;
             this.backdropOpacity = source.backdropOpacity;
@@ -340,6 +356,16 @@ public final class SettingsState {
             return this;
         }
 
+        public Builder taskbarAllAppsLeft(boolean taskbarAllAppsLeft) {
+            this.taskbarAllAppsLeft = taskbarAllAppsLeft;
+            return this;
+        }
+
+        public Builder bubbleOverflowLeft(boolean bubbleOverflowLeft) {
+            this.bubbleOverflowLeft = bubbleOverflowLeft;
+            return this;
+        }
+
         @NonNull
         public SettingsState build() {
             return new SettingsState(
@@ -349,7 +375,9 @@ public final class SettingsState {
                     gridHeaderScale,
                     mobileHeaderScale,
                     taskbarIconCount,
+                    taskbarAllAppsLeft,
                     reverseBubble,
+                    bubbleOverflowLeft,
                     dismissPosition,
                     overflowAllApps,
                     backdropOpacity,

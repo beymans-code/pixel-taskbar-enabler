@@ -163,6 +163,8 @@ public class CategorySettingsFragment extends Fragment {
     // =========================================================================
 
     private void setupTaskbarControls(@NonNull View root) {
+        setupSwitch(root, R.id.card_taskbar_all_apps_left, R.id.taskbar_all_apps_left_switch,
+                (builder, checked) -> builder.taskbarAllAppsLeft(checked));
         setupSlider(root, R.id.taskbar_icon_count_slider, R.id.taskbar_icon_count_label,
                 R.string.taskbar_icon_count_label_format,
                 (builder, value) -> builder.taskbarIconCount(value));
@@ -242,6 +244,8 @@ public class CategorySettingsFragment extends Fragment {
     private void setupBubbleLauncherControls(@NonNull View root) {
         setupSwitch(root, R.id.card_overflow_all_apps, R.id.overflow_all_apps_switch,
                 (builder, checked) -> builder.overflowAllApps(checked));
+        setupSwitch(root, R.id.card_bubble_overflow_left, R.id.bubble_overflow_left_switch,
+                (builder, checked) -> builder.bubbleOverflowLeft(checked));
         setupSlider(root, R.id.all_apps_blur_radius_slider, R.id.all_apps_blur_radius_label,
                 R.string.all_apps_blur_radius_label_format,
                 (builder, value) -> builder.allAppsBlurRadius(value));
@@ -388,10 +392,12 @@ public class CategorySettingsFragment extends Fragment {
 
         switch (category) {
             case TASKBAR:
+                setSwitchState(root, R.id.taskbar_all_apps_left_switch, state.taskbarAllAppsLeft);
                 setSliderState(root, R.id.taskbar_icon_count_slider, R.id.taskbar_icon_count_label,
                         R.string.taskbar_icon_count_label_format, state.taskbarIconCount);
                 setSliderState(root, R.id.taskbar_scale_slider, R.id.taskbar_scale_label,
                         R.string.taskbar_scale_label_format, state.taskbarScale);
+                UiHelpers.setSwitchCardEnabled(root, R.id.card_taskbar_all_apps_left, R.id.taskbar_all_apps_left_switch, moduleEnabled);
                 UiHelpers.setSliderCardEnabled(root, R.id.card_taskbar_icon_count, R.id.taskbar_icon_count_slider, moduleEnabled);
                 UiHelpers.setSliderCardEnabled(root, R.id.card_taskbar_scale, R.id.taskbar_scale_slider, moduleEnabled);
                 break;
@@ -437,6 +443,7 @@ public class CategorySettingsFragment extends Fragment {
 
             case BUBBLE_LAUNCHER:
                 setSwitchState(root, R.id.overflow_all_apps_switch, state.overflowAllApps);
+                setSwitchState(root, R.id.bubble_overflow_left_switch, state.bubbleOverflowLeft);
                 setSliderState(root, R.id.all_apps_blur_radius_slider, R.id.all_apps_blur_radius_label,
                         R.string.all_apps_blur_radius_label_format, state.allAppsBlurRadius);
                 setSwitchState(root, R.id.all_apps_custom_color_switch, state.customAllAppsColorEnabled);
@@ -445,6 +452,7 @@ public class CategorySettingsFragment extends Fragment {
 
                 boolean launcherActive = moduleEnabled && state.overflowAllApps;
                 UiHelpers.setSwitchCardEnabled(root, R.id.card_overflow_all_apps, R.id.overflow_all_apps_switch, moduleEnabled);
+                UiHelpers.setSwitchCardEnabled(root, R.id.card_bubble_overflow_left, R.id.bubble_overflow_left_switch, moduleEnabled);
                 UiHelpers.setSliderCardEnabled(root, R.id.card_all_apps_blur_radius, R.id.all_apps_blur_radius_slider, launcherActive);
                 UiHelpers.setSwitchCardEnabled(root, R.id.card_all_apps_custom_color_enabled, R.id.all_apps_custom_color_switch, launcherActive);
                 UiHelpers.setClickableCardEnabled(root, R.id.card_all_apps_custom_color,

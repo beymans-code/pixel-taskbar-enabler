@@ -15,6 +15,8 @@ import static de.robv.android.xposed.XposedHelpers.getObjectField;
  */
 public class TaskbarMod extends BaseLauncherMod {
 
+    private static final int CENTER_LISTENER_TAG = 0x7f5e0010;
+
     public TaskbarMod(TaskbarActivator activator, Context context, TaskbarSettings settings) {
         super(activator, context, settings);
     }
@@ -30,6 +32,7 @@ public class TaskbarMod extends BaseLauncherMod {
             return false;
         }
     }
+
 
     @Override
     public void applyHooks() throws Throwable {
@@ -184,5 +187,89 @@ public class TaskbarMod extends BaseLauncherMod {
                     });
         }
 
+
+        // Put All-Apps and its divider on the right by reusing Pixel Launcher's native RTL path:
+        // it already orders the children, handles offsets/borders and flips the pinning translation.
+        ReflectedClass TaskbarViewClass = ReflectedClass.ofIfPossible("com.android.launcher3.taskbar.TaskbarView");
+        TaskbarViewClass.after("updateItemsTraced").run(param -> {
+            if (!isAllAppsOnRight()) return;
+            try {
+                mirrorTaskbar((android.view.ViewGroup) param.thisObject);
+            } catch (Throwable t) {
+                android.util.Log.e("PTE-Taskbar", "mirrorTaskbar failed", t);
+            }
+        });
+
+        // The controller only needs the RTL flag while it computes the All-Apps pinning translation.
+        ReflectedClass TaskbarViewControllerClass = ReflectedClass.ofIfPossible("com.android.launcher3.taskbar.TaskbarViewController");
+        String pinning = "updateTaskbarIconTranslationXForPinning";
+        TaskbarViewControllerClass.before(pinning).run(param -> setControllerRtl(param.thisObject, true));
+        TaskbarViewControllerClass.after(pinning).run(param -> setControllerRtl(param.thisObject, false));
+    }
+
+    /**
+     * TaskbarView lays its children out from the last one to the first one (right to left), so the
+     * mirrored order puts All-Apps and its divider on the right. An RTL layout direction on the bar
+     * makes onLayout apply its All-Apps offset on the matching side, while the icon containers keep
+     * their own LTR direction so their icons are not reversed.
+     */
+    private void mirrorTaskbar(android.view.ViewGroup bar) {
+        String[] fields = {"mRecentsAppIconContainer", "mTaskbarRecentsDividerContainer",
+                "mHotseatIconsContainer", "mTaskbarDividerContainer", "mAllAppsButtonContainer"};
+        bar.setLayoutDirection(android.view.View.LAYOUT_DIRECTION_RTL);
+        int target = bar.getChildCount();
+        for (int i = fields.length - 1; i >= 0; i--) {
+            Object field = getObjectField(bar, fields[i]);
+            if (!(field instanceof android.view.View) || ((android.view.View) field).getParent() != bar) continue;
+            android.view.View view = (android.view.View) field;
+            if (view instanceof android.view.ViewGroup && !fields[i].contains("Divider") && !fields[i].contains("AllApps")) {
+                view.setLayoutDirection(android.view.View.LAYOUT_DIRECTION_LTR);
+            }
+            target--;
+            if (bar.getChildAt(target) != view) {
+                bar.removeView(view);
+                bar.addView(view, target);
+            }
+        }
+        // Center the All-Apps button once the bar finishes each layout pass
+        if (bar.getTag(CENTER_LISTENER_TAG) == null) {
+            bar.setTag(CENTER_LISTENER_TAG, Boolean.TRUE);
+            bar.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> {
+                if (isAllAppsOnRight()) centerAllApps(bar);
+            });
+        }
+    }
+
+    private void centerAllApps(android.view.ViewGroup bar) {
+        android.view.View allApps = (android.view.View) getObjectField(bar, "mAllAppsButtonContainer");
+        android.graphics.Rect bounds = (android.graphics.Rect) getObjectField(bar, "mIconLayoutBounds");
+        if (allApps == null || bounds == null) return;
+        // Nearest visible divider on the left of the button (either of the two divider containers)
+        android.view.View divider = null;
+        for (int i = bar.indexOfChild(allApps) - 1; i >= 0 && divider == null; i--) {
+            android.view.View child = bar.getChildAt(i);
+            if (child.getVisibility() == android.view.View.VISIBLE && child.getClass().getSimpleName().contains("Divider")) {
+                divider = child;
+            }
+        }
+        if (divider == null) return;
+        float target = (visualCenterX(divider) + bounds.right) / 2f;
+        float current = visualCenterX(allApps) + allApps.getTranslationX();
+        allApps.offsetLeftAndRight(Math.round(target - current));
+    }
+
+    /** Center of the drawn icon, which sits inside the view's padding box. */
+    private float visualCenterX(android.view.View view) {
+        return (view.getLeft() + view.getRight() + view.getPaddingLeft() - view.getPaddingRight()) / 2f;
+    }
+
+    private boolean isAllAppsOnRight() {
+        return mSettings.taskbarMode == TaskbarSettings.TASKBAR_ON && !mSettings.taskbarAllAppsLeft;
+    }
+
+    private void setControllerRtl(Object controller, boolean rtl) {
+        if (isAllAppsOnRight()) {
+            de.robv.android.xposed.XposedHelpers.setBooleanField(controller, "mIsRtl", rtl);
+        }
     }
 }

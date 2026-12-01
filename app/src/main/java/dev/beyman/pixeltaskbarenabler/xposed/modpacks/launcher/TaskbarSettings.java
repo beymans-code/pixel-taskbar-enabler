@@ -26,6 +26,7 @@ public class TaskbarSettings {
     public float gridHeaderScale = 0.70f;
     public float mobileHeaderScale = 0.70f;
     public int taskbarIconCount = 4;
+    public boolean taskbarAllAppsLeft = true;
 
     public TaskbarSettings() {
         // Initialize defaults or load initial state
@@ -45,6 +46,7 @@ public class TaskbarSettings {
         gridHeaderScale = Xprefs.getInt("grid_header_scale", dev.beyman.pixeltaskbarenabler.utils.DefaultSettings.getInt("grid_header_scale")) / 100f;
         mobileHeaderScale = Xprefs.getInt("mobile_header_scale", dev.beyman.pixeltaskbarenabler.utils.DefaultSettings.getInt("mobile_header_scale")) / 100f;
         taskbarIconCount = Math.min(Xprefs.getInt("taskbar_icon_count", dev.beyman.pixeltaskbarenabler.utils.DefaultSettings.getInt("taskbar_icon_count")), 5);
+        taskbarAllAppsLeft = Xprefs.getBoolean("taskbar_all_apps_left", dev.beyman.pixeltaskbarenabler.utils.DefaultSettings.getBoolean("taskbar_all_apps_left"));
         mobileRecents = Xprefs.getBoolean("mobile_recents", dev.beyman.pixeltaskbarenabler.utils.DefaultSettings.getBoolean("mobile_recents"));
     }
 }

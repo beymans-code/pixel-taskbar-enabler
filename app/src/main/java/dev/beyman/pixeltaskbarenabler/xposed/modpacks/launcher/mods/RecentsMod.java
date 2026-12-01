@@ -219,12 +219,6 @@ public class RecentsMod extends BaseLauncherMod {
                     param.args[1] = false;
                 }
             });
-            OverviewActionsViewClass.after("getBottomMargin").run(param -> {
-                if (isMobileRecentsActive()) {
-                    int margin = (int) param.getResult();
-                    param.setResult(margin + 150);
-                }
-            });
         }
 
         // Filtra y elimina las aplicaciones que están en pantalla dividida (Split Screen) 

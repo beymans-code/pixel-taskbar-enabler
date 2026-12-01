@@ -271,4 +271,10 @@
     <string name="menu_restart_title">Reiniciar servicios</string>
     <string name="menu_restart_subtitle">System UI y Pixel Launcher</string>
     <string name="menu_reset_subtitle">Volver a valores de fábrica</string>
+    <string name="taskbar_all_apps_left">Icono de apps a la izquierda</string>
+    <string name="taskbar_all_apps_left_desc">Coloca el botón de aplicaciones a la izquierda de la barra</string>
+    <string name="bubble_overflow_left">Icono de apps a la izquierda</string>
+    <string name="bubble_overflow_left_desc">Coloca el botón de aplicaciones a la izquierda de las burbujas</string>
+    <string name="confirm_reset_type_prompt">Escribe <b>restore</b> para habilitar el botón</string>
+    <string name="confirm_reset_type_hint">restore</string>
 </resources>

@@ -47,6 +47,7 @@ public class MainActivity extends AppCompatActivity {
     // =========================================================================
 
     private static final String TAG_HOME = "home";
+    private static final String RESTORE_CONFIRM_WORD = "restore";
 
     private TextView logTextView;
     private androidx.core.widget.NestedScrollView logScrollView;
@@ -250,6 +251,7 @@ public class MainActivity extends AppCompatActivity {
                     R.string.confirm_reset_message,
                     R.string.confirm_reset_positive,
                     true,
+                    RESTORE_CONFIRM_WORD,
                     this::resetAllSettingsToDefaults);
         });
 
@@ -278,6 +280,16 @@ public class MainActivity extends AppCompatActivity {
         }
     }
 
+    private void showConfirmationBottomSheet(
+            int iconRes,
+            int titleRes,
+            int messageRes,
+            int positiveLabelRes,
+            boolean destructive,
+            @NonNull Runnable onConfirm) {
+        showConfirmationBottomSheet(iconRes, titleRes, messageRes, positiveLabelRes, destructive, null, onConfirm);
+    }
+
     @android.annotation.SuppressLint("InflateParams")
     private void showConfirmationBottomSheet(
             int iconRes,
@@ -285,6 +297,7 @@ public class MainActivity extends AppCompatActivity {
             int messageRes,
             int positiveLabelRes,
             boolean destructive,
+            @androidx.annotation.Nullable String requiredConfirmWord,
             @NonNull Runnable onConfirm) {
         com.google.android.material.bottomsheet.BottomSheetDialog dialog =
                 new com.google.android.material.bottomsheet.BottomSheetDialog(this);
@@ -294,6 +307,12 @@ public class MainActivity extends AppCompatActivity {
         android.widget.ImageView iconView = sheetView.findViewById(R.id.confirm_icon);
         TextView titleView = sheetView.findViewById(R.id.confirm_title);
         TextView messageView = sheetView.findViewById(R.id.confirm_message);
+        View confirmWordContainer = sheetView.findViewById(R.id.confirm_word_container);
+        TextView confirmWordPrompt = sheetView.findViewById(R.id.confirm_word_prompt);
+        com.google.android.material.textfield.TextInputLayout confirmWordInputLayout =
+                sheetView.findViewById(R.id.confirm_word_input_layout);
+        com.google.android.material.textfield.TextInputEditText confirmWordInput =
+                sheetView.findViewById(R.id.confirm_word_input);
         com.google.android.material.button.MaterialButton btnCancel = sheetView.findViewById(R.id.btn_confirm_cancel);
         com.google.android.material.button.MaterialButton btnPositive = sheetView.findViewById(R.id.btn_confirm_positive);
 
@@ -309,6 +328,8 @@ public class MainActivity extends AppCompatActivity {
         int buttonFg = MaterialColors.getColor(
                 sheetView,
                 destructive ? com.google.android.material.R.attr.colorOnError : com.google.android.material.R.attr.colorOnPrimary);
+        int onSurface = MaterialColors.getColor(sheetView, com.google.android.material.R.attr.colorOnSurface);
+        int outlineVariant = MaterialColors.getColor(sheetView, com.google.android.material.R.attr.colorOutlineVariant);
 
         iconContainer.setCardBackgroundColor(containerBg);
         iconView.setImageResource(iconRes);
@@ -317,17 +338,105 @@ public class MainActivity extends AppCompatActivity {
         titleView.setText(titleRes);
         messageView.setText(messageRes);
 
+        int[][] buttonStates = new int[][]{
+                new int[]{android.R.attr.state_enabled},
+                new int[]{-android.R.attr.state_enabled}
+        };
+        int disabledBg = androidx.core.graphics.ColorUtils.setAlphaComponent(onSurface, Math.round(255 * 0.12f));
+        int disabledFg = androidx.core.graphics.ColorUtils.setAlphaComponent(onSurface, Math.round(255 * 0.38f));
+        ColorStateList buttonBgColors = new ColorStateList(buttonStates, new int[]{buttonBg, disabledBg});
+        ColorStateList buttonFgColors = new ColorStateList(buttonStates, new int[]{buttonFg, disabledFg});
+
         btnPositive.setText(positiveLabelRes);
         btnPositive.setIconResource(iconRes);
-        btnPositive.setBackgroundTintList(ColorStateList.valueOf(buttonBg));
-        btnPositive.setTextColor(buttonFg);
-        btnPositive.setIconTint(ColorStateList.valueOf(buttonFg));
+        btnPositive.setBackgroundTintList(buttonBgColors);
+        btnPositive.setTextColor(buttonFgColors);
+        btnPositive.setIconTint(buttonFgColors);
+
+        if (requiredConfirmWord != null && confirmWordContainer != null && confirmWordInput != null) {
+            if (messageView.getLayoutParams() instanceof android.view.ViewGroup.MarginLayoutParams) {
+                android.view.ViewGroup.MarginLayoutParams lp =
+                        (android.view.ViewGroup.MarginLayoutParams) messageView.getLayoutParams();
+                lp.bottomMargin = Math.round(14 * getResources().getDisplayMetrics().density);
+                messageView.setLayoutParams(lp);
+            }
+            confirmWordContainer.setVisibility(View.VISIBLE);
+            if (confirmWordPrompt != null) {
+                confirmWordPrompt.setText(getText(R.string.confirm_reset_type_prompt));
+            }
+            if (confirmWordInputLayout != null) {
+                int[][] strokeStates = new int[][]{
+                        new int[]{android.R.attr.state_focused},
+                        new int[]{}
+                };
+                confirmWordInputLayout.setBoxStrokeColorStateList(
+                        new ColorStateList(strokeStates, new int[]{buttonBg, outlineVariant}));
+            }
+            btnPositive.setEnabled(false);
+            confirmWordInput.addTextChangedListener(new android.text.TextWatcher() {
+                @Override
+                public void beforeTextChanged(CharSequence s, int start, int count, int after) {
+                }
+
+                @Override
+                public void onTextChanged(CharSequence s, int start, int before, int count) {
+                }
+
+                @Override
+                public void afterTextChanged(android.text.Editable s) {
+                    boolean matches = s != null && s.toString().trim().equalsIgnoreCase(requiredConfirmWord);
+                    boolean wasEnabled = btnPositive.isEnabled();
+                    btnPositive.setEnabled(matches);
+                    if (!wasEnabled && matches) {
+                        vibrate(confirmWordInput, VibrateType.CLOCK_TICK);
+                    }
+                }
+            });
+            confirmWordInput.setOnEditorActionListener((v, actionId, event) -> {
+                if (actionId == android.view.inputmethod.EditorInfo.IME_ACTION_DONE) {
+                    android.view.inputmethod.InputMethodManager imm =
+                            (android.view.inputmethod.InputMethodManager) getSystemService(INPUT_METHOD_SERVICE);
+                    if (imm != null) {
+                        imm.hideSoftInputFromWindow(v.getWindowToken(), 0);
+                    }
+                    v.clearFocus();
+                    return true;
+                }
+                return false;
+            });
+
+            if (dialog.getWindow() != null) {
+                dialog.getWindow().setSoftInputMode(android.view.WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
+            }
+            androidx.core.widget.NestedScrollView confirmScrollView = sheetView.findViewById(R.id.confirm_scroll_view);
+            if (confirmScrollView != null) {
+                confirmScrollView.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> {
+                    if (confirmWordInput.hasFocus() && (b - t) < (ob - ot)) {
+                        confirmScrollView.post(() -> {
+                            View content = confirmScrollView.getChildAt(0);
+                            if (content != null) confirmScrollView.smoothScrollTo(0, content.getBottom());
+                        });
+                    }
+                });
+            }
+            dialog.setOnShowListener(d -> {
+                android.widget.FrameLayout bottomSheet =
+                        dialog.findViewById(com.google.android.material.R.id.design_bottom_sheet);
+                if (bottomSheet != null) {
+                    com.google.android.material.bottomsheet.BottomSheetBehavior<android.widget.FrameLayout> behavior =
+                            com.google.android.material.bottomsheet.BottomSheetBehavior.from(bottomSheet);
+                    behavior.setState(com.google.android.material.bottomsheet.BottomSheetBehavior.STATE_EXPANDED);
+                    behavior.setSkipCollapsed(true);
+                }
+            });
+        }
 
         btnCancel.setOnClickListener(v -> {
             vibrate(v, VibrateType.VIRTUAL_KEY);
             dialog.dismiss();
         });
         btnPositive.setOnClickListener(v -> {
+            if (!btnPositive.isEnabled()) return;
             vibrate(v, VibrateType.VIRTUAL_KEY);
             dialog.dismiss();
             onConfirm.run();
@@ -348,9 +457,11 @@ public class MainActivity extends AppCompatActivity {
                     .putInt("grid_header_scale", defaults.gridHeaderScale)
                     .putInt("mobile_header_scale", defaults.mobileHeaderScale)
                     .putInt("taskbar_icon_count", defaults.taskbarIconCount)
+                    .putBoolean("taskbar_all_apps_left", defaults.taskbarAllAppsLeft)
                     .putBoolean("mobile_recents", defaults.mobileRecents)
                     .putBoolean("enable_recents_grid", recentsGridDefault)
                     .putBoolean("enable_reverse_bubble", defaults.reverseBubble)
+                    .putBoolean("bubble_overflow_left", defaults.bubbleOverflowLeft)
                     .putString("dismiss_position", defaults.dismissPosition)
                     .putBoolean("overflow_all_apps", defaults.overflowAllApps)
                     .putInt("bubble_backdrop_opacity", defaults.backdropOpacity)
@@ -430,6 +541,12 @@ public class MainActivity extends AppCompatActivity {
             changed = true;
         }
 
+        if (current.taskbarAllAppsLeft != saved.taskbarAllAppsLeft) {
+            editorNormal.putBoolean("taskbar_all_apps_left", current.taskbarAllAppsLeft);
+            editorProtected.putBoolean("taskbar_all_apps_left", current.taskbarAllAppsLeft);
+            changed = true;
+        }
+
         if (current.mobileRecents != saved.mobileRecents) {
             editorNormal.putBoolean("mobile_recents", current.mobileRecents);
             editorProtected.putBoolean("mobile_recents", current.mobileRecents);
@@ -440,6 +557,13 @@ public class MainActivity extends AppCompatActivity {
         if (current.reverseBubble != saved.reverseBubble) {
             editorNormal.putBoolean("enable_reverse_bubble", current.reverseBubble);
             editorProtected.putBoolean("enable_reverse_bubble", current.reverseBubble);
+            changed = true;
+            dismissChanged = true;
+        }
+
+        if (current.bubbleOverflowLeft != saved.bubbleOverflowLeft) {
+            editorNormal.putBoolean("bubble_overflow_left", current.bubbleOverflowLeft);
+            editorProtected.putBoolean("bubble_overflow_left", current.bubbleOverflowLeft);
             changed = true;
             dismissChanged = true;
         }

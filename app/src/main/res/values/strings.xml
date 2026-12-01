@@ -268,4 +268,10 @@
     <string name="menu_restart_title">Restart services</string>
     <string name="menu_restart_subtitle">System UI &amp; Pixel Launcher</string>
     <string name="menu_reset_subtitle">Restore default values</string>
+    <string name="taskbar_all_apps_left">All Apps Icon on Left</string>
+    <string name="taskbar_all_apps_left_desc">Place the all apps button on the left side of the taskbar</string>
+    <string name="bubble_overflow_left">All Apps Icon on Left</string>
+    <string name="bubble_overflow_left_desc">Place the all apps button on the left side of the bubbles row</string>
+    <string name="confirm_reset_type_prompt">Type <b>restore</b> to enable reset</string>
+    <string name="confirm_reset_type_hint">restore</string>
 </resources>
