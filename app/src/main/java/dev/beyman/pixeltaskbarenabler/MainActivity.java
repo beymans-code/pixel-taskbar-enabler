@@ -35,9 +35,12 @@ import dev.beyman.pixeltaskbarenabler.utils.UpdateManager;
  * Main host activity for Pixel Taskbar Enabler settings, navigation, and module actions.
  *
  * <p>Release/Deploy checklist: before tagging {@code <versionCode>-<versionName>} to trigger
- * {@code .github/workflows/release.yml}, update {@code AppChangelog.md}, {@code changelog_text}
- * in {@code values/strings.xml} and {@code values-es/strings.xml}, and bump {@code versionCode} /
- * {@code versionName} in {@code app/build.gradle.kts}.
+ * {@code .github/workflows/release.yml}, update {@code AppChangelog.md}, {@code changelog_text} /
+ * {@code feature_*} / {@code instruction_*} in {@code values/strings.xml} and
+ * {@code values-es/strings.xml}, {@code README.md}, and bump {@code versionCode} /
+ * {@code versionName} in {@code app/build.gradle.kts}. After pushing the tag, ask the user for the
+ * new VirusTotal scan URL, update all VirusTotal links in {@code README.md}, push, run
+ * {@code graphify update .}, and generate the bilingual GitHub release notes.
  */
 public class MainActivity extends AppCompatActivity {
 

@@ -241,9 +241,11 @@ This project is possible thanks to the following open-source contributions and t
 ### Release & Deploy Checklist
 
 When deploying or creating a new release:
-1. Update `AppChangelog.md`, `app/src/main/res/values/strings.xml` (`changelog_text`, `feature_*`, `instruction_*`), `app/src/main/res/values-es/strings.xml` (`changelog_text`, `feature_*`, `instruction_*`), and `README.md` (features and latest VirusTotal link) with the new version notes.
+1. Update `AppChangelog.md`, `app/src/main/res/values/strings.xml` (`changelog_text`, `feature_*`, `instruction_*`), `app/src/main/res/values-es/strings.xml` (`changelog_text`, `feature_*`, `instruction_*`), and `README.md` (features).
 2. Update `versionCode` and `versionName` in `app/build.gradle.kts`.
-3. Commit all release changes, create/push tag `<versionCode>-<versionName>` (e.g. `10-2.0.0`) to trigger `.github/workflows/release.yml`, and run `graphify update .`.
+3. Commit all release changes, create/push tag `<versionCode>-<versionName>` (e.g. `11-2.0.1`) to trigger `.github/workflows/release.yml`, and run `graphify update .`.
+4. After deploying the tag, ask the user for the VirusTotal scan URL of the newly built GitHub Release APK (giving them time to download and scan it).
+5. Once the user provides the VirusTotal URL, update all VirusTotal links in `README.md`, commit/push `README.md`, run `graphify update .`, and output the updated bilingual GitHub Release Notes (`<details name="changelog">` ES/EN) based on the latest release notes format with the new changes and VirusTotal link.
 
 ---
 
