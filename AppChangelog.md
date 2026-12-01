@@ -1,3 +1,10 @@
+**1.4.2**
+- Bubble dismiss customization now applies only to bubbles (leaving PiP windows untouched)
+- Uniform accent-tinted backdrop without gradient across all dismiss positions
+- Directional enter/exit animations for the dismiss button (fade & scale in center)
+- Added drop shadows to the dismiss button and bubble icons
+- Added edge padding for left, right, and top dismiss positions
+
 **1.4.1**
 - Added an icon to the check for updates button
 - Minor UI improvements
