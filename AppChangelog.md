@@ -1,3 +1,12 @@
+**2.0.0**
+- Replaced All-Apps icon position switches in Taskbar and Bubble Launcher with Material 3 BottomSheet radio selectors
+- Added system-style card Predictive Back gesture animation when navigating back from category settings pages
+- Reworked Taskbar All-Apps & divider mirroring via `updateItemsTraced` and centered the button between the divider and right edge
+
+**1.4.3**
+- Added left/right All-Apps button position options for Taskbar and Bubbles
+- Fixed Home screen icon alignment and Mobile Recents Screenshot/Select vertical alignment
+
 **1.4.2**
 - Redesigned Material 3 UI organized into 4 base categories (Taskbar, Recents, Bubbles, Bubble Launcher) with dedicated sub-pages and shared Undo/Redo
 - New top-right actions menu to restart Pixel Launcher & System UI or reset all settings to defaults with confirmation bottom sheets

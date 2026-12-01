@@ -62,8 +62,6 @@ public class CategorySettingsFragment extends Fragment {
         super.onCreate(savedInstanceState);
         String name = getArguments() != null ? getArguments().getString(ARG_CATEGORY) : null;
         category = name != null ? SettingsCategory.valueOf(name) : SettingsCategory.TASKBAR;
-        setEnterTransition(new MaterialSharedAxis(MaterialSharedAxis.X, true));
-        setReturnTransition(new MaterialSharedAxis(MaterialSharedAxis.X, false));
     }
 
     @Nullable
@@ -134,6 +132,7 @@ public class CategorySettingsFragment extends Fragment {
         ViewCompat.requestApplyInsets(view);
 
         renderState(view, viewModel.getDraft());
+        setupPredictiveBack(view);
     }
 
     @Override
@@ -163,8 +162,19 @@ public class CategorySettingsFragment extends Fragment {
     // =========================================================================
 
     private void setupTaskbarControls(@NonNull View root) {
-        setupSwitch(root, R.id.card_taskbar_all_apps_left, R.id.taskbar_all_apps_left_switch,
-                (builder, checked) -> builder.taskbarAllAppsLeft(checked));
+        View cardAllAppsPos = root.findViewById(R.id.card_taskbar_all_apps_left);
+        if (cardAllAppsPos != null) {
+            cardAllAppsPos.setOnClickListener(v -> {
+                if (!v.isEnabled()) return;
+                UiHelpers.vibrate(v, MainActivity.VibrateType.VIRTUAL_KEY);
+                showIconPositionBottomSheet(
+                        R.string.taskbar_all_apps_left,
+                        viewModel.getDraft().taskbarAllAppsLeft,
+                        isLeft -> viewModel.updateDraft(viewModel.getDraft().toBuilder()
+                                .taskbarAllAppsLeft(isLeft)
+                                .build()));
+            });
+        }
         setupSlider(root, R.id.taskbar_icon_count_slider, R.id.taskbar_icon_count_label,
                 R.string.taskbar_icon_count_label_format,
                 (builder, value) -> builder.taskbarIconCount(value));
@@ -244,8 +254,19 @@ public class CategorySettingsFragment extends Fragment {
     private void setupBubbleLauncherControls(@NonNull View root) {
         setupSwitch(root, R.id.card_overflow_all_apps, R.id.overflow_all_apps_switch,
                 (builder, checked) -> builder.overflowAllApps(checked));
-        setupSwitch(root, R.id.card_bubble_overflow_left, R.id.bubble_overflow_left_switch,
-                (builder, checked) -> builder.bubbleOverflowLeft(checked));
+        View cardBubblePos = root.findViewById(R.id.card_bubble_overflow_left);
+        if (cardBubblePos != null) {
+            cardBubblePos.setOnClickListener(v -> {
+                if (!v.isEnabled()) return;
+                UiHelpers.vibrate(v, MainActivity.VibrateType.VIRTUAL_KEY);
+                showIconPositionBottomSheet(
+                        R.string.bubble_overflow_left,
+                        viewModel.getDraft().bubbleOverflowLeft,
+                        isLeft -> viewModel.updateDraft(viewModel.getDraft().toBuilder()
+                                .bubbleOverflowLeft(isLeft)
+                                .build()));
+            });
+        }
         setupSlider(root, R.id.all_apps_blur_radius_slider, R.id.all_apps_blur_radius_label,
                 R.string.all_apps_blur_radius_label_format,
                 (builder, value) -> builder.allAppsBlurRadius(value));
@@ -392,12 +413,15 @@ public class CategorySettingsFragment extends Fragment {
 
         switch (category) {
             case TASKBAR:
-                setSwitchState(root, R.id.taskbar_all_apps_left_switch, state.taskbarAllAppsLeft);
+                TextView taskbarPosDesc = root.findViewById(R.id.tv_taskbar_all_apps_position_desc);
+                if (taskbarPosDesc != null) {
+                    taskbarPosDesc.setText(state.taskbarAllAppsLeft ? R.string.icon_position_left : R.string.icon_position_right);
+                }
                 setSliderState(root, R.id.taskbar_icon_count_slider, R.id.taskbar_icon_count_label,
                         R.string.taskbar_icon_count_label_format, state.taskbarIconCount);
                 setSliderState(root, R.id.taskbar_scale_slider, R.id.taskbar_scale_label,
                         R.string.taskbar_scale_label_format, state.taskbarScale);
-                UiHelpers.setSwitchCardEnabled(root, R.id.card_taskbar_all_apps_left, R.id.taskbar_all_apps_left_switch, moduleEnabled);
+                UiHelpers.setClickableCardEnabled(root, R.id.card_taskbar_all_apps_left, moduleEnabled);
                 UiHelpers.setSliderCardEnabled(root, R.id.card_taskbar_icon_count, R.id.taskbar_icon_count_slider, moduleEnabled);
                 UiHelpers.setSliderCardEnabled(root, R.id.card_taskbar_scale, R.id.taskbar_scale_slider, moduleEnabled);
                 break;
@@ -443,7 +467,10 @@ public class CategorySettingsFragment extends Fragment {
 
             case BUBBLE_LAUNCHER:
                 setSwitchState(root, R.id.overflow_all_apps_switch, state.overflowAllApps);
-                setSwitchState(root, R.id.bubble_overflow_left_switch, state.bubbleOverflowLeft);
+                TextView bubblePosDesc = root.findViewById(R.id.tv_bubble_overflow_position_desc);
+                if (bubblePosDesc != null) {
+                    bubblePosDesc.setText(state.bubbleOverflowLeft ? R.string.icon_position_left : R.string.icon_position_right);
+                }
                 setSliderState(root, R.id.all_apps_blur_radius_slider, R.id.all_apps_blur_radius_label,
                         R.string.all_apps_blur_radius_label_format, state.allAppsBlurRadius);
                 setSwitchState(root, R.id.all_apps_custom_color_switch, state.customAllAppsColorEnabled);
@@ -452,7 +479,7 @@ public class CategorySettingsFragment extends Fragment {
 
                 boolean launcherActive = moduleEnabled && state.overflowAllApps;
                 UiHelpers.setSwitchCardEnabled(root, R.id.card_overflow_all_apps, R.id.overflow_all_apps_switch, moduleEnabled);
-                UiHelpers.setSwitchCardEnabled(root, R.id.card_bubble_overflow_left, R.id.bubble_overflow_left_switch, moduleEnabled);
+                UiHelpers.setClickableCardEnabled(root, R.id.card_bubble_overflow_left, moduleEnabled);
                 UiHelpers.setSliderCardEnabled(root, R.id.card_all_apps_blur_radius, R.id.all_apps_blur_radius_slider, launcherActive);
                 UiHelpers.setSwitchCardEnabled(root, R.id.card_all_apps_custom_color_enabled, R.id.all_apps_custom_color_switch, launcherActive);
                 UiHelpers.setClickableCardEnabled(root, R.id.card_all_apps_custom_color,
@@ -542,5 +569,146 @@ public class CategorySettingsFragment extends Fragment {
             });
         }
         dialog.show();
+    }
+
+    private void showIconPositionBottomSheet(int titleRes, boolean currentIsLeft, @NonNull java.util.function.Consumer<Boolean> onSelect) {
+        View sheetView = getLayoutInflater().inflate(R.layout.bottom_sheet_icon_position, null);
+        BottomSheetDialog dialog = new BottomSheetDialog(requireContext());
+        dialog.setContentView(sheetView);
+
+        TextView titleView = sheetView.findViewById(R.id.icon_position_title);
+        if (titleView != null) {
+            titleView.setText(titleRes);
+        }
+
+        RadioGroup radioGroup = sheetView.findViewById(R.id.radio_group_icon_position);
+        if (radioGroup != null) {
+            radioGroup.check(currentIsLeft ? R.id.radio_position_left : R.id.radio_position_right);
+            radioGroup.setOnCheckedChangeListener((group, checkedId) -> {
+                boolean nextIsLeft = checkedId == R.id.radio_position_left;
+                if (nextIsLeft != currentIsLeft) {
+                    onSelect.accept(nextIsLeft);
+                }
+                dialog.dismiss();
+            });
+        }
+        dialog.show();
+    }
+
+    private void setupPredictiveBack(@NonNull View root) {
+        final float maxCornerPx = 28f * getResources().getDisplayMetrics().density;
+        final float[] cornerRadius = {0f};
+        root.setOutlineProvider(new android.view.ViewOutlineProvider() {
+            @Override
+            public void getOutline(View view, android.graphics.Outline outline) {
+                outline.setRoundRect(0, 0, view.getWidth(), view.getHeight(), cornerRadius[0]);
+            }
+        });
+
+        requireActivity().getOnBackPressedDispatcher().addCallback(
+                getViewLifecycleOwner(),
+                new androidx.activity.OnBackPressedCallback(true) {
+                    private float startTouchY = 0f;
+                    private int lastEdge = androidx.activity.BackEventCompat.EDGE_LEFT;
+                    private boolean gestureActive = false;
+
+                    private View findHomeView() {
+                        Fragment home = getParentFragmentManager().findFragmentByTag("home");
+                        return home != null ? home.getView() : null;
+                    }
+
+                    @Override
+                    public void handleOnBackStarted(@NonNull androidx.activity.BackEventCompat backEvent) {
+                        gestureActive = true;
+                        startTouchY = backEvent.getTouchY();
+                        lastEdge = backEvent.getSwipeEdge();
+                        root.setClipToOutline(true);
+                        root.setElevation(16f * getResources().getDisplayMetrics().density);
+                        View homeView = findHomeView();
+                        if (homeView != null) {
+                            homeView.setVisibility(View.VISIBLE);
+                            homeView.setAlpha(0.55f);
+                            homeView.setScaleX(0.95f);
+                            homeView.setScaleY(0.95f);
+                        }
+                    }
+
+                    @Override
+                    public void handleOnBackProgressed(@NonNull androidx.activity.BackEventCompat backEvent) {
+                        float p = backEvent.getProgress();
+                        lastEdge = backEvent.getSwipeEdge();
+                        float scale = 1f - 0.10f * p;
+                        float shiftX = (lastEdge == androidx.activity.BackEventCompat.EDGE_LEFT ? 1f : -1f)
+                                * root.getWidth() * 0.14f * p;
+                        float shiftY = (backEvent.getTouchY() - startTouchY) * 0.10f;
+                        cornerRadius[0] = maxCornerPx * Math.min(1f, p * 3f);
+                        root.invalidateOutline();
+                        root.setScaleX(scale);
+                        root.setScaleY(scale);
+                        root.setTranslationX(shiftX);
+                        root.setTranslationY(shiftY);
+
+                        View homeView = findHomeView();
+                        if (homeView != null) {
+                            homeView.setAlpha(0.55f + 0.45f * p);
+                            float homeScale = 0.95f + 0.05f * p;
+                            homeView.setScaleX(homeScale);
+                            homeView.setScaleY(homeScale);
+                        }
+                    }
+
+                    @Override
+                    public void handleOnBackCancelled() {
+                        gestureActive = false;
+                        root.animate()
+                                .scaleX(1f)
+                                .scaleY(1f)
+                                .translationX(0f)
+                                .translationY(0f)
+                                .setDuration(180)
+                                .withEndAction(() -> {
+                                    cornerRadius[0] = 0f;
+                                    root.setClipToOutline(false);
+                                    root.setElevation(0f);
+                                    View homeView = findHomeView();
+                                    if (homeView != null) {
+                                        homeView.setAlpha(1f);
+                                        homeView.setScaleX(1f);
+                                        homeView.setScaleY(1f);
+                                        homeView.setVisibility(View.GONE);
+                                    }
+                                })
+                                .start();
+                    }
+
+                    @Override
+                    public void handleOnBackPressed() {
+                        setEnabled(false);
+                        View homeView = findHomeView();
+                        if (homeView != null) {
+                            homeView.setVisibility(View.VISIBLE);
+                            homeView.animate().alpha(1f).scaleX(1f).scaleY(1f).setDuration(180).start();
+                        }
+                        if (!gestureActive) {
+                            cornerRadius[0] = maxCornerPx * 0.5f;
+                            root.setClipToOutline(true);
+                            root.invalidateOutline();
+                        }
+                        float targetX = (lastEdge == androidx.activity.BackEventCompat.EDGE_LEFT ? 1f : -1f)
+                                * root.getWidth() * 0.28f;
+                        root.animate()
+                                .alpha(0f)
+                                .scaleX(0.86f)
+                                .scaleY(0.86f)
+                                .translationX(targetX)
+                                .setDuration(180)
+                                .withEndAction(() -> {
+                                    if (isAdded()) {
+                                        getParentFragmentManager().popBackStack();
+                                    }
+                                })
+                                .start();
+                    }
+                });
     }
 }

@@ -31,6 +31,14 @@ import dev.beyman.pixeltaskbarenabler.utils.AppUtils;
 import dev.beyman.pixeltaskbarenabler.utils.DefaultSettings;
 import dev.beyman.pixeltaskbarenabler.utils.UpdateManager;
 
+/**
+ * Main host activity for Pixel Taskbar Enabler settings, navigation, and module actions.
+ *
+ * <p>Release/Deploy checklist: before tagging {@code <versionCode>-<versionName>} to trigger
+ * {@code .github/workflows/release.yml}, update {@code AppChangelog.md}, {@code changelog_text}
+ * in {@code values/strings.xml} and {@code values-es/strings.xml}, and bump {@code versionCode} /
+ * {@code versionName} in {@code app/build.gradle.kts}.
+ */
 public class MainActivity extends AppCompatActivity {
 
     // =========================================================================
@@ -192,7 +200,8 @@ public class MainActivity extends AppCompatActivity {
         Fragment home = getSupportFragmentManager().findFragmentByTag(TAG_HOME);
         androidx.fragment.app.FragmentTransaction tx = getSupportFragmentManager()
                 .beginTransaction()
-                .setReorderingAllowed(true);
+                .setReorderingAllowed(true)
+                .setCustomAnimations(R.animator.fragment_open_enter, 0, 0, 0);
         if (home != null) {
             tx.hide(home);
         }

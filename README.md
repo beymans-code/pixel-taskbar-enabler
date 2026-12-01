@@ -1,16 +1,3 @@
-<details>
-<summary>🇨🇴 🙏 <b>Colombia needs us / Colombia nos necesita</b> ❤️</summary>
-
-<br>
-
-> **[EN]** Pixel Taskbar Enabler is free. However, Colombia, my country, recently suffered a devastating earthquake. The most vulnerable communities in the **Pacific** (including **Chocó**, **Buenaventura**, and others) and parts of the **Andean region** **need us**. If you value this module, please consider supporting through **any official organization or verified donation site**. *Feel free to research this crisis independently. Thank you for your attention.*
->
-> **[ES]** Pixel Taskbar Enabler es gratuito. Sin embargo, Colombia, mi país, acaba de sufrir un devastador terremoto. Las comunidades más vulnerables del **Pacífico** (incluyendo **Chocó**, **Buenaventura** y otras) y parte de la **región Andina** **nos necesitan**. Si valoras este módulo, considera apoyar a través de **cualquier entidad oficial o sitio de donación verificado**. *Te invito a investigar sobre esta emergencia por tu cuenta. Gracias por tu atención.*
-
-</details>
-
----
-
 <div align="center">
 
 [![Latest Release](https://img.shields.io/github/v/release/beymans-code/pixel-taskbar-enabler?style=for-the-badge&color=blue)](https://github.com/beymans-code/pixel-taskbar-enabler/releases/latest)
@@ -56,14 +43,14 @@ Gracias a que utiliza Xposed, los cambios se aplican en la memoria, haciéndolos
 ### Características
 
 * **Interruptor Maestro (Activar Módulo):** Habilita o deshabilita globalmente todos los hooks del módulo en Pixel Launcher y System UI.
-* **Barra de Tareas (Taskbar):** Activa la barra de tareas en tu móvil sin alterar el DPI global, ajusta su escala general y define la cantidad de aplicaciones fijadas en el dock.
+* **Barra de Tareas (Taskbar):** Activa la barra de tareas en tu móvil sin alterar el DPI global, ajusta su escala general, define la cantidad de aplicaciones fijadas en el dock y elige si el botón de aplicaciones (junto con su separador) va a la izquierda o a la derecha.
 * **Recientes:** Alterna entre el estilo clásico móvil y la cuadrícula de tablet, con controles independientes de escala para los encabezados en ambas vistas.
 * **Burbujas:**
   * **Diseño Inferior (Bubble Bottom Layout):** Coloca las burbujas flotantes en la parte inferior para un uso cómodo a una mano.
   * **Posición de Cerrar (Dismiss Target):** Configura dónde aparece el área de cierre (arriba, abajo, izquierda, derecha o centro) con animaciones direccionales, sombras y padding en bordes, sin afectar ventanas PiP.
   * **Fondo y Blur:** Controla la opacidad, activa el desenfoque (`SurfaceControl` blur) con intensidad ajustable y personaliza el color mediante un selector HSV/RGB/HEX con roles dinámicos de Material You y muestras guardadas.
-* **Bubble Launcher:** Reemplaza las burbujas recientes por un lanzador de aplicaciones con buscador, tipografía Google Sans, blur esmerilado y colores personalizados de fondo y texto.
-* **Interfaz Material 3 por Categorías:** Pantalla principal limpia con 4 categorías base, subpáginas dedicadas, historial compartido de **Deshacer/Rehacer**, menú `⋮` superior para reiniciar servicios o restablecer configuraciones (con confirmación estilo BottomSheet), registros y cambio de idioma/icono.
+* **Bubble Launcher:** Reemplaza las burbujas recientes por un lanzador de aplicaciones con buscador, tipografía Google Sans, blur esmerilado, colores personalizados de fondo/texto y selector de posición (izquierda o derecha) en la fila de burbujas.
+* **Interfaz Material 3 por Categorías:** Pantalla principal limpia con 4 categorías base, subpáginas dedicadas con animación de gesto predictivo atrás (*Predictive Back*) estilo tarjeta de sistema, selectores `BottomSheet`, historial compartido de **Deshacer/Rehacer**, menú `⋮` superior para reiniciar servicios o restablecer configuraciones (con confirmación estilo BottomSheet), registros y cambio de idioma/icono.
 * **Actualizaciones y Novedades desde GitHub:** Verifica nuevas versiones, descarga e instala actualizaciones automáticamente y muestra la línea de tiempo de *commits* en vivo.
 
 ---
@@ -162,14 +149,14 @@ Because it uses Xposed, changes are applied in memory, making them non-destructi
 ### Features
 
 * **Master Switch (Enable Module):** Globally enables or disables all module hooks across Pixel Launcher and System UI.
-* **Taskbar:** Forces the Pixel Launcher taskbar on your phone without changing the global DPI, adjusts its overall scale, and sets the number of pinned apps in the dock.
+* **Taskbar:** Forces the Pixel Launcher taskbar on your phone without changing the global DPI, adjusts its overall scale, sets the number of pinned apps in the dock, and lets you place the All-Apps button (together with its divider) on the left or right.
 * **Recents:** Switch between tablet grid and classic mobile Recents with independent header scaling controls for both layouts.
 * **Bubbles:**
   * **Bottom Bubbles:** Moves floating bubbles to the bottom of the screen for comfortable one-handed reach.
   * **Dismiss Target:** Customize where the dismiss button appears (top, bottom, left, right, or center) with directional animations, drop shadows, and edge padding while leaving PiP windows untouched.
   * **Backdrop & Blur:** Adjust backdrop opacity, enable `SurfaceControl` blur with configurable radius, and customize colors via a modern HSV/RGB/HEX picker with Material You dynamic theme roles and saved swatches.
-* **Bubble Launcher:** Replaces recent bubbles with a searchable app launcher styled with Google Sans typography, frosted blur, and custom background and text colors.
-* **Categorized Material 3 UI:** Clean home screen with 4 base categories, dedicated detail sub-pages, shared Undo/Redo history, a top-right `⋮` menu to restart services or reset settings (with Material 3 confirmation bottom sheets), logs, and app language/icon options.
+* **Bubble Launcher:** Replaces recent bubbles with a searchable app launcher styled with Google Sans typography, frosted blur, custom background and text colors, and a left/right position selector for the bubbles row.
+* **Categorized Material 3 UI:** Clean home screen with 4 base categories, dedicated detail sub-pages with system-style card Predictive Back gesture animations, Material 3 `BottomSheet` selectors, shared Undo/Redo history, a top-right `⋮` menu to restart services or reset settings (with confirmation bottom sheets), logs, and app language/icon options.
 * **GitHub Updates & What's New:** Checks GitHub Releases for updates, downloads and installs new APKs in-app, and shows a live commit timeline.
 
 ---
@@ -240,6 +227,15 @@ This project is possible thanks to the following open-source contributions and t
 * [LSPosed](https://github.com/LSPosed/LSPosed): The LSPosed team for keeping the environment alive.
 * [Vector](https://github.com/JingMatrix/Vector): The Vector team for keeping the environment alive.
 * **Google & Android:** The Android operating system and the Google team.
+
+---
+
+### Release & Deploy Checklist
+
+When deploying or creating a new release:
+1. Update `AppChangelog.md`, `app/src/main/res/values/strings.xml` (`changelog_text`, `feature_*`, `instruction_*`), `app/src/main/res/values-es/strings.xml` (`changelog_text`, `feature_*`, `instruction_*`), and `README.md` with the new version notes and features.
+2. Update `versionCode` and `versionName` in `app/build.gradle.kts`.
+3. Commit all release changes, create/push tag `<versionCode>-<versionName>` (e.g. `10-2.0.0`) to trigger `.github/workflows/release.yml`, and run `graphify update .`.
 
 ---
 

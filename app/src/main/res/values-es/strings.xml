@@ -136,13 +136,13 @@
         de Google.</string>
 
     <string name="feature_1">Activación y escala de la Taskbar sin modificar el DPI global.</string>
-    <string name="feature_2">Control sobre la cantidad de aplicaciones fijadas en el dock.</string>
+    <string name="feature_2">Control de aplicaciones fijadas y posición izquierda o derecha del botón de apps en la Taskbar.</string>
     <string name="feature_3">Alternar entre Recientes en cuadrícula o móvil con escala independiente de encabezados.</string>
     <string name="feature_4">Diseño inferior de burbujas para mejor alcance con una mano.</string>
     <string name="feature_5">Posición personalizable para el botón de cerrar burbujas con animaciones direccionales.</string>
     <string name="feature_6">Blur y opacidad del fondo de burbujas con selector de color HSV/RGB/HEX y Material You.</string>
-    <string name="feature_7">Bubble Launcher con buscador, blur esmerilado, tipografía Google Sans y colores propios.</string>
-    <string name="feature_8">Interfaz Material 3 por categorías con Deshacer y Rehacer compartidos.</string>
+    <string name="feature_7">Bubble Launcher con buscador, blur esmerilado, tipografía Google Sans, colores propios y selector izquierda/derecha.</string>
+    <string name="feature_8">Interfaz Material 3 por categorías con animación Predictive Back, selectores BottomSheet y Deshacer/Rehacer compartidos.</string>
     <string name="feature_9">Menú rápido para reiniciar System UI y Pixel Launcher o restablecer configuraciones.</string>
     <string name="feature_10">Buscador de versiones en GitHub, actualización automática y línea de tiempo en vivo.</string>
 
@@ -153,7 +153,7 @@
     <string name="instruction_1">1. Abre Xposed (<a href="https://github.com/JingMatrix/Vector">JingMatrix/Vector</a>), activa el módulo y marca \'Pixel Launcher\' y \'System UI\'.</string>
     <string name="instruction_2">2. Asegúrate de tener un entorno Zygisk activo (ej. <a href="https://github.com/JingMatrix/NeoZygisk">NeoZygisk</a>).</string>
     <string name="instruction_3">3. Concede permisos de root a Pixel Taskbar Enabler en tu gestor (<a href="https://github.com/tiann/KernelSU">KernelSU</a>, <a href="https://github.com/topjohnwu/Magisk">Magisk</a> o APatch).</string>
-    <string name="instruction_4">4. Activa <b>Activar módulo</b>, ajusta las 4 categorías (Barra de tareas, Recientes, Burbujas, Bubble Launcher) y pulsa <b>+</b> &#8594; Guardar (con Deshacer/Rehacer).</string>
+    <string name="instruction_4">4. Activa <b>Activar módulo</b>, ajusta las 4 categorías (Barra de tareas, Recientes, Burbujas, Bubble Launcher), elige opciones en los selectores BottomSheet (como la posición izquierda/derecha de apps), retrocede con gesto predictivo y pulsa <b>+</b> &#8594; Guardar (con Deshacer/Rehacer).</string>
     <string name="instruction_5">5. Usa el menú <b>&#8942;</b> superior derecho cuando necesites reiniciar System UI y Pixel Launcher o restablecer las configuraciones.</string>
 
     <!-- Toast & Log Messages -->
@@ -180,7 +180,16 @@
     <string name="error_root_denied">Error: Permisos Root no concedidos.</string>
     <!-- Changelog -->
     <string name="changelog_title">Registro de Cambios</string>
-    <string name="changelog_text">1.4.2\n
+    <string name="changelog_text">2.0.0\n
+        - Selectores BottomSheet Material 3 para la posición del icono de aplicaciones en Barra de tareas y Bubble Launcher\n
+        - Animación de gesto predictivo atrás estilo tarjeta de sistema al salir de las páginas de categoría\n
+        - Reordenamiento mejorado de All-Apps y separador en el Taskbar mediante updateItemsTraced, con centrado entre el separador y el borde derecho\n
+        \n
+        1.4.3\n
+        - Opciones para ubicar el botón de aplicaciones a la izquierda o derecha en Taskbar y Burbujas\n
+        - Corrección de alineación de iconos en inicio y botones Screenshot/Select en Recientes móvil\n
+        \n
+        1.4.2\n
         - Interfaz Material 3 rediseñada en 4 categorías base (Barra de tareas, Recientes, Burbujas, Bubble Launcher) con subpáginas y Deshacer/Rehacer compartidos\n
         - Nuevo menú superior derecho para reiniciar Pixel Launcher y System UI o restablecer todas las configuraciones con confirmación estilo BottomSheet\n
         - Blur y opacidad del fondo de burbujas, y selector moderno HSV/RGB/HEX con colores de Material You y muestras guardadas\n
@@ -271,10 +280,12 @@
     <string name="menu_restart_title">Reiniciar servicios</string>
     <string name="menu_restart_subtitle">System UI y Pixel Launcher</string>
     <string name="menu_reset_subtitle">Volver a valores de fábrica</string>
-    <string name="taskbar_all_apps_left">Icono de apps a la izquierda</string>
-    <string name="taskbar_all_apps_left_desc">Coloca el botón de aplicaciones a la izquierda de la barra</string>
-    <string name="bubble_overflow_left">Icono de apps a la izquierda</string>
-    <string name="bubble_overflow_left_desc">Coloca el botón de aplicaciones a la izquierda de las burbujas</string>
+    <string name="taskbar_all_apps_left">Posición del icono de apps</string>
+    <string name="taskbar_all_apps_left_desc">Elige el lado izquierdo o derecho de la barra</string>
+    <string name="bubble_overflow_left">Posición del icono de apps</string>
+    <string name="bubble_overflow_left_desc">Elige el lado izquierdo o derecho de las burbujas</string>
+    <string name="icon_position_left">Izquierda (Por defecto)</string>
+    <string name="icon_position_right">Derecha</string>
     <string name="confirm_reset_type_prompt">Escribe <b>restore</b> para habilitar el botón</string>
     <string name="confirm_reset_type_hint">restore</string>
 </resources>

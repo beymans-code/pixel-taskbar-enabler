@@ -136,13 +136,13 @@
     <string name="credit_vector_btn">Vector</string>
 
     <string name="feature_1">Taskbar activation and size scaling without modifying the global DPI.</string>
-    <string name="feature_2">Control over the number of pinned apps in the dock.</string>
+    <string name="feature_2">Control over pinned app count and left/right All-Apps button position in the Taskbar.</string>
     <string name="feature_3">Toggle between tablet-grid and classic mobile Recents with independent header scales.</string>
     <string name="feature_4">Bottom Bubbles layout for easier one-handed reach.</string>
     <string name="feature_5">Customizable Bubbles dismiss target position with directional animations.</string>
     <string name="feature_6">Bubble backdrop blur, opacity control, and HSV/RGB/HEX + Material You color picker.</string>
-    <string name="feature_7">Searchable Bubble Launcher with frosted blur, Google Sans typography, and custom colors.</string>
-    <string name="feature_8">Categorized Material 3 settings UI with shared Undo/Redo.</string>
+    <string name="feature_7">Searchable Bubble Launcher with frosted blur, Google Sans typography, custom colors, and left/right position selector.</string>
+    <string name="feature_8">Categorized Material 3 settings UI with Predictive Back card animations, BottomSheet selectors, and shared Undo/Redo.</string>
     <string name="feature_9">Quick actions menu to restart System UI &amp; Pixel Launcher or reset all settings.</string>
     <string name="feature_10">Built-in GitHub release checker, self-updater, and live commit timeline.</string>
 
@@ -153,7 +153,7 @@
     <string name="instruction_1">1. Open Xposed (<a href="https://github.com/JingMatrix/Vector">JingMatrix/Vector</a>), enable the module, and check both \'Pixel Launcher\' and \'System UI\'.</string>
     <string name="instruction_2">2. Ensure an active Zygisk environment (e.g., <a href="https://github.com/JingMatrix/NeoZygisk">NeoZygisk</a>).</string>
     <string name="instruction_3">3. Grant root permissions to Pixel Taskbar Enabler in your manager (<a href="https://github.com/tiann/KernelSU">KernelSU</a>, <a href="https://github.com/topjohnwu/Magisk">Magisk</a>, or APatch).</string>
-    <string name="instruction_4">4. Turn on <b>Enable Module</b>, explore the 4 categories (Taskbar, Recents, Bubbles, Bubble Launcher), and tap <b>+</b> &#8594; Save (with Undo/Redo support).</string>
+    <string name="instruction_4">4. Turn on <b>Enable Module</b>, explore the 4 categories (Taskbar, Recents, Bubbles, Bubble Launcher), configure BottomSheet selectors (such as All-Apps left/right position), swipe back with Predictive Back, and tap <b>+</b> &#8594; Save (with Undo/Redo support).</string>
     <string name="instruction_5">5. Use the top-right <b>&#8942;</b> menu anytime to restart System UI &amp; Pixel Launcher or reset all settings to defaults.</string>
 
     <!-- Toast & Log Messages -->
@@ -178,7 +178,16 @@
     <string name="error_root_denied">Error: Root permissions denied.</string>
     <!-- Changelog -->
     <string name="changelog_title">Changelog</string>
-    <string name="changelog_text">1.4.2\n
+    <string name="changelog_text">2.0.0\n
+        - Replaced All-Apps icon position switches in Taskbar and Bubble Launcher with Material 3 BottomSheet radio selectors\n
+        - Added system-style card Predictive Back gesture animation when navigating back from category settings pages\n
+        - Reworked Taskbar All-Apps &amp; divider mirroring via updateItemsTraced and centered the button between the divider and right edge\n
+        \n
+        1.4.3\n
+        - Added left/right All-Apps button position options for Taskbar and Bubbles\n
+        - Fixed Home screen icon alignment and Mobile Recents Screenshot/Select vertical alignment\n
+        \n
+        1.4.2\n
         - Redesigned Material 3 UI organized into 4 base categories (Taskbar, Recents, Bubbles, Bubble Launcher) with dedicated sub-pages and shared Undo/Redo\n
         - New top-right actions menu to restart Pixel Launcher &amp; System UI or reset all settings to defaults with confirmation bottom sheets\n
         - Bubble backdrop blur, opacity slider, and modern HSV/RGB/HEX color picker with Material You theme colors and saved swatches\n
@@ -268,10 +277,12 @@
     <string name="menu_restart_title">Restart services</string>
     <string name="menu_restart_subtitle">System UI &amp; Pixel Launcher</string>
     <string name="menu_reset_subtitle">Restore default values</string>
-    <string name="taskbar_all_apps_left">All Apps Icon on Left</string>
-    <string name="taskbar_all_apps_left_desc">Place the all apps button on the left side of the taskbar</string>
-    <string name="bubble_overflow_left">All Apps Icon on Left</string>
-    <string name="bubble_overflow_left_desc">Place the all apps button on the left side of the bubbles row</string>
+    <string name="taskbar_all_apps_left">All Apps Icon Position</string>
+    <string name="taskbar_all_apps_left_desc">Choose left or right side of the taskbar</string>
+    <string name="bubble_overflow_left">All Apps Icon Position</string>
+    <string name="bubble_overflow_left_desc">Choose left or right side of the bubbles row</string>
+    <string name="icon_position_left">Left (Default)</string>
+    <string name="icon_position_right">Right</string>
     <string name="confirm_reset_type_prompt">Type <b>restore</b> to enable reset</string>
     <string name="confirm_reset_type_hint">restore</string>
 </resources>

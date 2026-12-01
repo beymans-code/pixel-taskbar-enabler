@@ -253,7 +253,7 @@ public class TaskbarMod extends BaseLauncherMod {
             }
         }
         if (divider == null) return;
-        float target = (visualCenterX(divider) + bounds.right) / 2f;
+        float target = (visualCenterX(divider) + bounds.right) / 2f - bar.getResources().getDisplayMetrics().density * 2.5f;
         float current = visualCenterX(allApps) + allApps.getTranslationX();
         allApps.offsetLeftAndRight(Math.round(target - current));
     }
