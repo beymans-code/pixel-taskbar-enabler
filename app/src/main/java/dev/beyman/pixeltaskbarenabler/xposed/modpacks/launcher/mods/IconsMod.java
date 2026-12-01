@@ -151,6 +151,7 @@ public class IconsMod extends BaseLauncherMod {
             KeyboardQuickSwitchControllerClass
                     .before("openQuickSwitchView")
                     .run(param -> {
+                        if (mSettings.taskbarMode != TaskbarSettings.TASKBAR_ON) return;
                         @SuppressWarnings("unchecked")
                         HashSet<Object> exclusionList = (HashSet<Object>) param.args[1];
                         if (mActivator.notInHomeScreen()) {
@@ -202,7 +203,7 @@ public class IconsMod extends BaseLauncherMod {
             });
 
             DeviceProfileClass.afterConstruction().run(param -> {
-                if (mSettings.taskbarMode == TaskbarSettings.TASKBAR_DEFAULT) return;
+                if (mSettings.taskbarMode != TaskbarSettings.TASKBAR_ON) return;
 
                 if (mSettings.taskbarMode == TaskbarSettings.TASKBAR_ON) {
                     mActivator.setDeviceProfile(param.thisObject);

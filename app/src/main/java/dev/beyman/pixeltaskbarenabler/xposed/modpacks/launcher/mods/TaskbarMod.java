@@ -59,7 +59,7 @@ public class TaskbarMod extends BaseLauncherMod {
             DisplayControllerInfoClass
                     .before("isTablet")
                     .run(param -> {
-                        if (mSettings.taskbarMode == TaskbarSettings.TASKBAR_DEFAULT) return;
+                        if (mSettings.taskbarMode != TaskbarSettings.TASKBAR_ON) return;
                         param.setResult(mSettings.taskbarMode == TaskbarSettings.TASKBAR_ON);
                     });
         }
@@ -84,7 +84,7 @@ public class TaskbarMod extends BaseLauncherMod {
             TaskbarDragLayerClass
                     .before("dispatchDraw")
                     .run(param -> {
-                        if (mSettings.taskbarMode == TaskbarSettings.TASKBAR_DEFAULT) return;
+                        if (mSettings.taskbarMode != TaskbarSettings.TASKBAR_ON) return;
                         
                         android.view.View view = (android.view.View) param.thisObject;
                         if (!isTransientTaskbar(view.getContext())) return;
@@ -100,7 +100,7 @@ public class TaskbarMod extends BaseLauncherMod {
             TaskbarDragLayerClass
                     .after("dispatchDraw")
                     .run(param -> {
-                        if (mSettings.taskbarMode == TaskbarSettings.TASKBAR_DEFAULT) return;
+                        if (mSettings.taskbarMode != TaskbarSettings.TASKBAR_ON) return;
                         
                         android.view.View view = (android.view.View) param.thisObject;
                         if (!isTransientTaskbar(view.getContext())) return;
@@ -119,7 +119,7 @@ public class TaskbarMod extends BaseLauncherMod {
             BaseDragLayerClass
                     .before("dispatchTouchEvent")
                     .run(param -> {
-                        if (mSettings.taskbarMode == TaskbarSettings.TASKBAR_DEFAULT) return;
+                        if (mSettings.taskbarMode != TaskbarSettings.TASKBAR_ON) return;
                         
                         android.view.View view = (android.view.View) param.thisObject;
                         if (!isTransientTaskbar(view.getContext())) return;
@@ -144,7 +144,7 @@ public class TaskbarMod extends BaseLauncherMod {
             TaskbarStashControllerClass
                     .after("getContentHeightToReportToApps")
                     .run(param -> {
-                        if (mSettings.taskbarMode == TaskbarSettings.TASKBAR_DEFAULT) return;
+                        if (mSettings.taskbarMode != TaskbarSettings.TASKBAR_ON) return;
                         
                         Object activity = de.robv.android.xposed.XposedHelpers.getObjectField(param.thisObject, "mActivity");
                         if (!isTransientTaskbar(activity)) return;

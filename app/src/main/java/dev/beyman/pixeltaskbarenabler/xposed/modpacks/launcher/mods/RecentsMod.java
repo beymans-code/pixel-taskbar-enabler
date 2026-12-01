@@ -29,6 +29,14 @@ public class RecentsMod extends BaseLauncherMod {
         super(activator, context, settings);
     }
 
+    private boolean isModuleEnabled() {
+        return mSettings.taskbarMode == TaskbarSettings.TASKBAR_ON;
+    }
+
+    private boolean isMobileRecentsActive() {
+        return isModuleEnabled() && mSettings.mobileRecents;
+    }
+
     /**
      * Aplica los hooks relacionados con el layout de Recientes, incluyendo navegación,
      * inversión de grid y sincronización de aplicaciones en el Taskbar.
@@ -46,12 +54,12 @@ public class RecentsMod extends BaseLauncherMod {
         if (RecentsViewClass != null) {
             // Fuerza al RecentsView a no usar diseño de cuadrícula genérico cuando MobileRecents está activado.
             RecentsViewClass.before("showAsGrid").run(param -> {
-                if (mSettings.mobileRecents) {
+                if (isMobileRecentsActive()) {
                     param.setResult(false);
                 }
             });
             RecentsViewClass.before("setOverviewGridEnabled").run(param -> {
-                if (mSettings.mobileRecents && param.args.length > 0) {
+                if (isMobileRecentsActive() && param.args.length > 0) {
                     param.args[0] = false;
                 }
             });
@@ -59,6 +67,7 @@ public class RecentsMod extends BaseLauncherMod {
             // Invierte manualmente el cálculo de posiciones Y de cada vista de tarea (TaskView) 
             // dentro del RecentsView para que las apps salgan en la parte inferior de la pantalla.
             RecentsViewClass.after("updateGridProperties").run(param -> {
+                if (!isModuleEnabled()) return;
                 if (param.args.length == 1) {
                     try {
                         Object recentsView = param.thisObject;
@@ -114,7 +123,7 @@ public class RecentsMod extends BaseLauncherMod {
         // Bloquea el layout de Grid en diversos estados del Launcher 
         // (Overview, Background, RecentsState) para forzar vistas de carrusel móvil.
         ReflectionConsumer displayOverviewTasksAsGridHook = param -> {
-            if (mSettings.mobileRecents) {
+            if (isMobileRecentsActive()) {
                 param.setResult(false);
             }
         };
@@ -130,7 +139,7 @@ public class RecentsMod extends BaseLauncherMod {
 
 
         ReflectionConsumer isLargeScreenToggleHookBefore = param -> {
-            if (mSettings.mobileRecents) {
+            if (isMobileRecentsActive()) {
                 try {
                     Object deviceProfile = param.args[1];
                     Object deviceProperties = getObjectField(deviceProfile, "deviceProperties");
@@ -141,7 +150,7 @@ public class RecentsMod extends BaseLauncherMod {
         };
 
         ReflectionConsumer isLargeScreenToggleHookAfter = param -> {
-            if (mSettings.mobileRecents) {
+            if (isMobileRecentsActive()) {
                 try {
                     Object deviceProfile = param.args[1];
                     Object deviceProperties = getObjectField(deviceProfile, "deviceProperties");
@@ -160,7 +169,7 @@ public class RecentsMod extends BaseLauncherMod {
             BaseContainerInterfaceClass.after("calculateModalTaskSize").run(isLargeScreenToggleHookAfter);
 
             BaseContainerInterfaceClass.before("calculateGridTaskSize").run(param -> {
-                if (mSettings.mobileRecents) {
+                if (isMobileRecentsActive()) {
                     try {
                         Object context = param.args[0];
                         Object deviceProfile = param.args[1];
@@ -180,9 +189,10 @@ public class RecentsMod extends BaseLauncherMod {
         // según la preferencia gridHeaderScale.
         if (TaskViewClass != null) {
             TaskViewClass.before("isGridTask").run(param -> {
-                if (mSettings.mobileRecents) param.setResult(false);
+                if (isMobileRecentsActive()) param.setResult(false);
             });
             TaskViewClass.after("onLayout").run(param -> {
+                if (!isModuleEnabled()) return;
                 try {
                     boolean isGridTask = (boolean) callMethod(param.thisObject, "isGridTask");
                     float scale = isGridTask ? mSettings.gridHeaderScale : mSettings.mobileHeaderScale;
@@ -205,12 +215,12 @@ public class RecentsMod extends BaseLauncherMod {
         // para dar espacio a la interfaz inferior generada por MobileRecents.
         if (OverviewActionsViewClass != null) {
             OverviewActionsViewClass.before("updateHiddenFlags").run(param -> {
-                if (mSettings.mobileRecents && (int) param.args[0] == 32) {
+                if (isMobileRecentsActive() && (int) param.args[0] == 32) {
                     param.args[1] = false;
                 }
             });
             OverviewActionsViewClass.after("getBottomMargin").run(param -> {
-                if (mSettings.mobileRecents) {
+                if (isMobileRecentsActive()) {
                     int margin = (int) param.getResult();
                     param.setResult(margin + 150);
                 }
@@ -223,6 +233,7 @@ public class RecentsMod extends BaseLauncherMod {
             TaskbarViewClass
                     .before("updateRecents")
                     .run(param -> {
+                        if (!isModuleEnabled()) return;
                         @SuppressWarnings("unchecked")
                         List<Object> recents = (List<Object>) param.args[1];
                         param.args[1] = recents.stream().filter(t -> !t.getClass().getName().contains("Split")).toList();
