@@ -180,7 +180,11 @@
     <string name="error_root_denied">Error: Permisos Root no concedidos.</string>
     <!-- Changelog -->
     <string name="changelog_title">Registro de Cambios</string>
-    <string name="changelog_text">2.0.0\n
+    <string name="changelog_text">2.0.1\n
+        - Corregido el backdrop de burbujas que desaparecía al cerrar con el botón de cerrar y volver a abrir\n
+        - Corregida la superposición del botón de apps sobre apps fijadas en el Taskbar y ajustado su espaciado a la derecha\n
+        \n
+        2.0.0\n
         - Selectores BottomSheet Material 3 para la posición del icono de aplicaciones en Barra de tareas y Bubble Launcher\n
         - Animación de gesto predictivo atrás estilo tarjeta de sistema al salir de las páginas de categoría\n
         - Reordenamiento mejorado de All-Apps y separador en el Taskbar mediante updateItemsTraced, con centrado entre el separador y el borde derecho\n

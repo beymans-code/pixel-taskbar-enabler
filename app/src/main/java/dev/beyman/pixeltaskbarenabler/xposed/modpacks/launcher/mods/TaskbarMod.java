@@ -244,16 +244,22 @@ public class TaskbarMod extends BaseLauncherMod {
         android.view.View allApps = (android.view.View) getObjectField(bar, "mAllAppsButtonContainer");
         android.graphics.Rect bounds = (android.graphics.Rect) getObjectField(bar, "mIconLayoutBounds");
         if (allApps == null || bounds == null) return;
-        // Nearest visible divider on the left of the button (either of the two divider containers)
-        android.view.View divider = null;
-        for (int i = bar.indexOfChild(allApps) - 1; i >= 0 && divider == null; i--) {
+        // Center All-Apps between the immediately preceding visible view (divider or icon container) and the right edge.
+        android.view.View anchor = null;
+        for (int i = bar.indexOfChild(allApps) - 1; i >= 0; i--) {
             android.view.View child = bar.getChildAt(i);
-            if (child.getVisibility() == android.view.View.VISIBLE && child.getClass().getSimpleName().contains("Divider")) {
-                divider = child;
+            if (child.getVisibility() == android.view.View.VISIBLE && child.getWidth() > 0) {
+                anchor = child;
+                break;
             }
         }
-        if (divider == null) return;
-        float target = (visualCenterX(divider) + bounds.right) / 2f - bar.getResources().getDisplayMetrics().density * 2.5f;
+        if (anchor == null) return;
+        boolean isDivider = anchor.getClass().getSimpleName().contains("Divider");
+        float density = bar.getResources().getDisplayMetrics().density;
+        float leftBoundary = isDivider
+                ? visualCenterX(anchor)
+                : anchor.getRight() - anchor.getPaddingRight() - density * 4f;
+        float target = (leftBoundary + bounds.right) / 2f - density * 2.5f;
         float current = visualCenterX(allApps) + allApps.getTranslationX();
         allApps.offsetLeftAndRight(Math.round(target - current));
     }

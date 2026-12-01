@@ -1,3 +1,7 @@
+**2.0.1**
+- Fixed Bubble backdrop blur and tint disappearing after dismissing bubbles with the close button and reopening
+- Fixed Taskbar All-Apps button overlapping pinned apps and aligned its spacing when positioned on the right
+
 **2.0.0**
 - Replaced All-Apps icon position switches in Taskbar and Bubble Launcher with Material 3 BottomSheet radio selectors
 - Added system-style card Predictive Back gesture animation when navigating back from category settings pages

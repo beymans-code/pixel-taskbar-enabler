@@ -178,7 +178,11 @@
     <string name="error_root_denied">Error: Root permissions denied.</string>
     <!-- Changelog -->
     <string name="changelog_title">Changelog</string>
-    <string name="changelog_text">2.0.0\n
+    <string name="changelog_text">2.0.1\n
+        - Fixed Bubble backdrop blur and tint disappearing after dismissing bubbles with the close button and reopening\n
+        - Fixed Taskbar All-Apps button overlapping pinned apps and aligned its spacing when positioned on the right\n
+        \n
+        2.0.0\n
         - Replaced All-Apps icon position switches in Taskbar and Bubble Launcher with Material 3 BottomSheet radio selectors\n
         - Added system-style card Predictive Back gesture animation when navigating back from category settings pages\n
         - Reworked Taskbar All-Apps &amp; divider mirroring via updateItemsTraced and centered the button between the divider and right edge\n

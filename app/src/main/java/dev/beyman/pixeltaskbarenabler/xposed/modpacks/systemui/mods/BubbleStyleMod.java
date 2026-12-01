@@ -552,9 +552,28 @@ public class BubbleStyleMod {
         float targetScrimAlpha;
         int maxBlurRadius;
         int lastTintColor = Integer.MIN_VALUE;
+        android.view.ViewTreeObserver attachedObserver;
+        android.view.ViewTreeObserver.OnPreDrawListener preDrawListener;
 
         ScrimBoostState(View tintView) {
             this.tintView = tintView;
+        }
+
+        void attachPreDraw(View stack) {
+            if (preDrawListener == null || !stack.isAttachedToWindow()) return;
+            android.view.ViewTreeObserver vto = stack.getViewTreeObserver();
+            if (vto != null && vto.isAlive() && attachedObserver != vto) {
+                detachPreDraw();
+                vto.addOnPreDrawListener(preDrawListener);
+                attachedObserver = vto;
+            }
+        }
+
+        void detachPreDraw() {
+            if (attachedObserver != null && preDrawListener != null && attachedObserver.isAlive()) {
+                attachedObserver.removeOnPreDrawListener(preDrawListener);
+            }
+            attachedObserver = null;
         }
 
         void refreshConfig(Context ctx) {
@@ -680,7 +699,11 @@ public class BubbleStyleMod {
      */
     private static ScrimBoostState ensureScrimBoost(ViewGroup stack, View scrim) {
         Object existing = stack.getTag(SCRIM_BOOST_TAG);
-        if (existing instanceof ScrimBoostState) return (ScrimBoostState) existing;
+        if (existing instanceof ScrimBoostState) {
+            ScrimBoostState existingState = (ScrimBoostState) existing;
+            existingState.attachPreDraw(stack);
+            return existingState;
+        }
 
         Context ctx = stack.getContext();
         final View tintView = new View(ctx);
@@ -693,17 +716,7 @@ public class BubbleStyleMod {
         stack.addView(tintView, stack.indexOfChild(scrim), new ViewGroup.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         stack.setTag(SCRIM_BOOST_TAG, state);
-        stack.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener() {
-            @Override
-            public void onViewAttachedToWindow(View v) {
-            }
-
-            @Override
-            public void onViewDetachedFromWindow(View v) {
-                state.releaseBlurSurface();
-            }
-        });
-        stack.getViewTreeObserver().addOnPreDrawListener(() -> {
+        state.preDrawListener = () -> {
             try {
                 int vis = scrim.getVisibility();
                 if (tintView.getVisibility() != vis) tintView.setVisibility(vis);
@@ -738,7 +751,20 @@ public class BubbleStyleMod {
                 log("BubbleStyleMod: scrim boost update failed: " + t);
             }
             return true;
+        };
+        stack.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener() {
+            @Override
+            public void onViewAttachedToWindow(View v) {
+                state.attachPreDraw(v);
+            }
+
+            @Override
+            public void onViewDetachedFromWindow(View v) {
+                state.detachPreDraw();
+                state.releaseBlurSurface();
+            }
         });
+        state.attachPreDraw(stack);
         return state;
     }
 
