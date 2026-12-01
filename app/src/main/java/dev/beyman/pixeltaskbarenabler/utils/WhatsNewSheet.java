@@ -11,9 +11,9 @@ import android.text.style.ClickableSpan;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
-import android.widget.ProgressBar;
 import android.widget.TextView;
 
 import androidx.core.widget.NestedScrollView;
@@ -21,6 +21,7 @@ import androidx.core.widget.NestedScrollView;
 import com.google.android.material.bottomsheet.BottomSheetBehavior;
 import com.google.android.material.bottomsheet.BottomSheetDialog;
 import com.google.android.material.color.MaterialColors;
+import com.google.android.material.progressindicator.CircularProgressIndicator;
 
 import java.time.Instant;
 import java.time.YearMonth;
@@ -67,7 +68,7 @@ public final class WhatsNewSheet {
         int nextPage = 1;
         boolean loading = false;
         boolean hasMore = true;
-        ProgressBar footer;
+        CircularProgressIndicator footer;
 
         YearMonth month;
         int monthCount;
@@ -175,9 +176,11 @@ public final class WhatsNewSheet {
         void showFooter(boolean visible) {
             if (visible) {
                 if (footer == null) {
-                    footer = new ProgressBar(activity);
+                    footer = new CircularProgressIndicator(activity);
                     int size = (int) (32 * activity.getResources().getDisplayMetrics().density);
-                    LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(size, size);
+                    footer.setIndicatorSize(size);
+                    LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
+                            LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
                     params.gravity = android.view.Gravity.CENTER_HORIZONTAL;
                     params.topMargin = size / 2;
                     footer.setLayoutParams(params);
@@ -193,6 +196,10 @@ public final class WhatsNewSheet {
     public static void show(Activity activity, UpdateManager.Release release, Runnable onUpdate) {
         BottomSheetDialog dialog = new BottomSheetDialog(activity);
         View view = LayoutInflater.from(activity).inflate(R.layout.bottom_sheet_whats_new, null);
+
+        int screenHeight = activity.getWindowManager().getCurrentWindowMetrics().getBounds().height();
+        int peekHeight = Math.round(screenHeight * 0.70f);
+        view.setMinimumHeight(peekHeight);
 
         AvatarLoader.load(activity, profileAvatar(160), view.findViewById(R.id.whats_new_sheet_avatar));
         ((TextView) view.findViewById(R.id.whats_new_sheet_user)).setText(PROFILE_USER);
@@ -216,28 +223,35 @@ public final class WhatsNewSheet {
         });
 
         // Commit timeline, straight from the repository, one page at a time while scrolling
+        CircularProgressIndicator spinner = view.findViewById(R.id.whats_new_sheet_spinner);
         TextView status = view.findViewById(R.id.whats_new_sheet_status);
         LinearLayout commitsContainer = view.findViewById(R.id.whats_new_sheet_commits);
         Timeline timeline = new Timeline(activity, commitsContainer);
-        loadNextPage(timeline, status);
+        loadNextPage(timeline, status, spinner);
 
         NestedScrollView scroll = (NestedScrollView) view;
         scroll.setOnScrollChangeListener((NestedScrollView.OnScrollChangeListener) (v, scrollX, scrollY, oldX, oldY) -> {
             View content = scroll.getChildAt(0);
             int remaining = content.getHeight() - (scrollY + scroll.getHeight());
-            if (remaining < scroll.getHeight() / 2) loadNextPage(timeline, status);
+            if (remaining < scroll.getHeight() / 2) loadNextPage(timeline, status, spinner);
         });
 
         dialog.setContentView(view);
         dialog.setOnShowListener(d -> {
+            FrameLayout sheet = dialog.findViewById(com.google.android.material.R.id.design_bottom_sheet);
+            if (sheet != null) {
+                sheet.setMinimumHeight(peekHeight);
+            }
             BottomSheetBehavior<?> behavior = dialog.getBehavior();
-            behavior.setSkipCollapsed(true);
-            behavior.setState(BottomSheetBehavior.STATE_EXPANDED);
+            behavior.setFitToContents(true);
+            behavior.setSkipCollapsed(false);
+            behavior.setPeekHeight(peekHeight, false);
+            behavior.setState(BottomSheetBehavior.STATE_COLLAPSED);
         });
         dialog.show();
     }
 
-    private static void loadNextPage(Timeline timeline, TextView status) {
+    private static void loadNextPage(Timeline timeline, TextView status, CircularProgressIndicator spinner) {
         if (timeline.loading || !timeline.hasMore) return;
         timeline.loading = true;
         boolean firstPage = timeline.nextPage == 1;
@@ -248,6 +262,7 @@ public final class WhatsNewSheet {
             public void onCommits(List<UpdateManager.Commit> commits, boolean hasMore) {
                 timeline.loading = false;
                 timeline.showFooter(false);
+                if (spinner != null) spinner.setVisibility(View.GONE);
                 status.setVisibility(View.GONE);
                 timeline.nextPage++;
                 timeline.hasMore = hasMore;
@@ -258,6 +273,7 @@ public final class WhatsNewSheet {
             public void onError(Exception error) {
                 timeline.loading = false;
                 timeline.showFooter(false);
+                if (spinner != null) spinner.setVisibility(View.GONE);
                 if (firstPage) {
                     status.setVisibility(View.VISIBLE);
                     status.setText(R.string.whats_new_activity_failed);
