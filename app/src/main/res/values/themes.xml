@@ -23,6 +23,7 @@
 		<item name="android:popupMenuStyle">@style/PopupMenu</item>
 		<item name="colorSurface">?attr/colorSurfaceContainer</item>
 		<item name="bottomSheetDialogTheme">@style/ThemeOverlay.App.BottomSheetDialog</item>
+		<item name="materialSwitchStyle">@style/Widget.App.MaterialSwitch</item>
 	</style>
 
 	<style name="AppTheme.PixelTaskbarEnabler.SplashScreen" parent="Theme.SplashScreen">

@@ -5,4 +5,14 @@
 	<color name="launcher_bg">@android:color/background_light</color>
 	<color name="launcher_accent">@android:color/system_accent1_600</color>
 	<color name="launcher_accent_variant">@android:color/system_accent3_600</color>
+
+	<!-- Home category icon badges -->
+	<color name="category_taskbar_bg">#8AB4F8</color>
+	<color name="category_taskbar_icon">#041E49</color>
+	<color name="category_recents_bg">#FFBA85</color>
+	<color name="category_recents_icon">#522300</color>
+	<color name="category_bubbles_bg">#FF8AD8</color>
+	<color name="category_bubbles_icon">#590042</color>
+	<color name="category_bubble_launcher_bg">#FCD34D</color>
+	<color name="category_bubble_launcher_icon">#452B00</color>
 </resources>

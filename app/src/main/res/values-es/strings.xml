@@ -10,6 +10,28 @@
     <string name="taskbar_settings">Barra de tareas</string>
     <string name="recents_settings">Recientes</string>
     <string name="bubbles_settings">Burbujas</string>
+    <string name="bubble_launcher_settings">Bubble Launcher</string>
+    <string name="navigate_up">Atrás</string>
+
+    <!-- Category Subtitles & Section Headers -->
+    <string name="category_taskbar_subtitle">%1$d apps fijadas · %2$d%% tamaño</string>
+    <string name="category_recents_subtitle_mobile">Estilo móvil · encabezado %1$d%%</string>
+    <string name="category_recents_subtitle_grid">Cuadrícula · encabezado %1$d%%</string>
+    <string name="category_bubbles_subtitle">Posición, botón de cerrar, fondo</string>
+    <string name="category_bubble_launcher_subtitle_on">Activado · Blur %1$d dp, colores</string>
+    <string name="category_bubble_launcher_subtitle_off">Desactivado · Lanzador con buscador</string>
+
+    <string name="section_taskbar_layout">Diseño y tamaño</string>
+    <string name="section_recents_layout">Diseño</string>
+    <string name="section_recents_headers">Encabezados</string>
+    <string name="section_bubbles_position">Posición y cierre</string>
+    <string name="section_bubbles_backdrop">Fondo</string>
+    <string name="section_bubbles_backdrop_color">Color del fondo</string>
+    <string name="section_bubble_launcher_blur">Difuminado</string>
+    <string name="section_bubble_launcher_colors">Colores</string>
+
+    <string name="module_disabled_banner_text">El módulo está desactivado. Actívalo para editar estos ajustes.</string>
+    <string name="module_disabled_banner_action">Activar</string>
 
     <!-- Switches & Settings -->
     <string name="bottom_bubble_layout">Burbujas abajo</string>
@@ -238,4 +260,17 @@
 
     <string name="restart_systemui_launcher">Reiniciar System UI y Launcher</string>
     <string name="restarting_systemui_launcher">Reiniciando System UI y Launcher…</string>
+    <string name="more_options">Más opciones</string>
+    <string name="reset_settings">Restablecer configuraciones</string>
+    <string name="cancel">Cancelar</string>
+    <string name="confirm_restart_title">¿Reiniciar System UI y Launcher?</string>
+    <string name="confirm_restart_message">System UI y Pixel Launcher se reiniciarán brevemente. Los cambios sin guardar en la app aún no se aplicarán.</string>
+    <string name="confirm_restart_positive">Reiniciar</string>
+    <string name="confirm_reset_title">¿Restablecer configuraciones?</string>
+    <string name="confirm_reset_message">Todos los ajustes de barra de tareas, recientes, burbujas y Bubble Launcher volverán a sus valores predeterminados y se reiniciarán System UI y Pixel Launcher.</string>
+    <string name="confirm_reset_positive">Restablecer</string>
+    <string name="settings_reset_success">Configuraciones restablecidas a los valores predeterminados</string>
+    <string name="menu_restart_title">Reiniciar servicios</string>
+    <string name="menu_restart_subtitle">System UI y Pixel Launcher</string>
+    <string name="menu_reset_subtitle">Volver a valores de fábrica</string>
 </resources>

@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools" tools:ignore="HardcodedText,SmallSp,UseCompoundDrawables,ImageContrastCheck,TouchTargetSizeCheck,VisualLintButtonSize,DuplicateSpeakableTextCheck" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical">
+
+    <TextView
+        style="@style/Widget.App.SettingsSectionHeader"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="4dp"
+        android:layout_marginBottom="8dp"
+        android:fontFamily="@font/bebas_neue_regular"
+        android:text="@string/section_taskbar_layout"
+        app:fontFamily="@font/bebas_neue_regular" />
+
+    <!-- Taskbar Icon Count Item -->
+    <com.google.android.material.card.MaterialCardView android:id="@+id/card_taskbar_icon_count" style="?attr/materialCardViewFilledStyle" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginBottom="2dp" app:cardBackgroundColor="?attr/colorSurfaceBright" app:cardElevation="0dp" app:shapeAppearanceOverlay="@style/ShapeAppearance.MyApp.ListItem.Top">
+
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:paddingHorizontal="16dp" android:paddingVertical="12dp">
+
+            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:baselineAligned="false" android:gravity="center_vertical" android:orientation="horizontal">
+
+                <ImageView android:layout_width="24dp" android:layout_height="24dp" android:layout_marginEnd="16dp" android:importantForAccessibility="no" android:src="@drawable/ic_icon_count" app:tint="?attr/colorPrimary" />
+
+                <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical">
+
+                    <TextView android:id="@+id/taskbar_icon_count_label" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textColor="?attr/colorOnSurface" android:textSize="16sp" android:textStyle="bold" tools:text="Pinned Apps: 4" />
+
+                    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/icon_count_desc" android:textColor="?attr/colorOnSurfaceVariant" android:textSize="14sp" />
+                </LinearLayout>
+            </LinearLayout>
+
+            <com.google.android.material.slider.Slider android:id="@+id/taskbar_icon_count_slider" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:stepSize="1.0" android:value="4.0" android:valueFrom="2.0" android:valueTo="5.0" />
+        </LinearLayout>
+    </com.google.android.material.card.MaterialCardView>
+
+    <!-- Taskbar Scale Item -->
+    <com.google.android.material.card.MaterialCardView android:id="@+id/card_taskbar_scale" style="?attr/materialCardViewFilledStyle" android:layout_width="match_parent" android:layout_height="wrap_content" app:cardBackgroundColor="?attr/colorSurfaceBright" app:cardElevation="0dp" app:shapeAppearanceOverlay="@style/ShapeAppearance.MyApp.ListItem.Bottom">
+
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:paddingHorizontal="16dp" android:paddingVertical="12dp">
+
+            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:baselineAligned="false" android:gravity="center_vertical" android:orientation="horizontal">
+
+                <ImageView android:layout_width="24dp" android:layout_height="24dp" android:layout_marginEnd="16dp" android:importantForAccessibility="no" android:src="@drawable/ic_taskbar_scale" app:tint="?attr/colorPrimary" />
+
+                <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical">
+
+                    <TextView android:id="@+id/taskbar_scale_label" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textColor="?attr/colorOnSurface" android:textSize="16sp" android:textStyle="bold" tools:text="Taskbar Size: 90%" />
+
+                    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="@string/taskbar_scale_desc" android:textColor="?attr/colorOnSurfaceVariant" android:textSize="14sp" />
+                </LinearLayout>
+            </LinearLayout>
+
+            <com.google.android.material.slider.Slider android:id="@+id/taskbar_scale_slider" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:stepSize="5.0" android:value="100.0" android:valueFrom="50.0" android:valueTo="150.0" />
+        </LinearLayout>
+    </com.google.android.material.card.MaterialCardView>
+
+</LinearLayout>
