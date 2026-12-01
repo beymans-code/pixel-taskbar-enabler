@@ -26,15 +26,17 @@ public class SystemUiActivator extends XposedModPack {
     @SuppressLint("DiscouragedApi")
     @Override
     public void onPackageLoaded(XposedModuleInterface.PackageReadyParam PRParam) throws Throwable {
-        boolean enableReverseBubble = false;
-        if (dev.beyman.pixeltaskbarenabler.xposed.XPrefs.Xprefs != null) {
-            enableReverseBubble = dev.beyman.pixeltaskbarenabler.xposed.XPrefs.Xprefs.getBoolean("enable_reverse_bubble", dev.beyman.pixeltaskbarenabler.utils.DefaultSettings.getBoolean("enable_reverse_bubble"));
-        }
+        if (dev.beyman.pixeltaskbarenabler.xposed.XPrefs.Xprefs == null) return;
 
-        boolean overflowAllApps = false;
-        if (dev.beyman.pixeltaskbarenabler.xposed.XPrefs.Xprefs != null) {
-            overflowAllApps = dev.beyman.pixeltaskbarenabler.xposed.XPrefs.Xprefs.getBoolean("overflow_all_apps", dev.beyman.pixeltaskbarenabler.utils.DefaultSettings.getBoolean("overflow_all_apps"));
-        }
+        String taskBarMode = dev.beyman.pixeltaskbarenabler.xposed.XPrefs.Xprefs.getString(
+                "taskBarMode", dev.beyman.pixeltaskbarenabler.utils.DefaultSettings.getString("taskBarMode"));
+        if (!"1".equals(taskBarMode)) return;
+
+        boolean enableReverseBubble = dev.beyman.pixeltaskbarenabler.xposed.XPrefs.Xprefs.getBoolean(
+                "enable_reverse_bubble", dev.beyman.pixeltaskbarenabler.utils.DefaultSettings.getBoolean("enable_reverse_bubble"));
+        boolean overflowAllApps = dev.beyman.pixeltaskbarenabler.xposed.XPrefs.Xprefs.getBoolean(
+                "overflow_all_apps", dev.beyman.pixeltaskbarenabler.utils.DefaultSettings.getBoolean("overflow_all_apps"));
+
         if (overflowAllApps) {
             new AllAppsOverflowMod().applyHooks();
         }
@@ -47,9 +49,6 @@ public class SystemUiActivator extends XposedModPack {
             dismissPositionMod.applyHooks();
         }
 
-        // Shadow + accent backdrop for bubble windows while any bubble feature is enabled
-        if (enableReverseBubble || overflowAllApps) {
-            new BubbleStyleMod().applyHooks();
-        }
+        new BubbleStyleMod(overflowAllApps).applyHooks();
     }
 }

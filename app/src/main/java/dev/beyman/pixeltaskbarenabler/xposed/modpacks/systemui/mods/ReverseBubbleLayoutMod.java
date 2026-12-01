@@ -84,8 +84,22 @@ public class ReverseBubbleLayoutMod {
         return XposedHelpers.getIntField(o, name);
     }
 
+    private static int dp(Object positioner, int value) {
+        Context ctx = (Context) XposedHelpers.getObjectField(positioner, "mContext");
+        return Math.round(android.util.TypedValue.applyDimension(
+                android.util.TypedValue.COMPLEX_UNIT_DIP, value, ctx.getResources().getDisplayMetrics()));
+    }
+
     /** Y (top) of the bubbles row when placed at the bottom, above the IME / navigation bar. */
     private static float bottomRowY(Object positioner) {
+        Rect position = (Rect) XposedHelpers.getObjectField(positioner, "mPositionRect");
+        int ime = imeIgnored() ? 0 : (Integer) XposedHelpers.callMethod(positioner, "getImeHeight");
+        int drop = ime == 0 ? Math.min(dp(positioner, 8), intField(positioner, "mExpandedViewPadding")) : 0;
+        return position.bottom - ime - intField(positioner, "mBubbleSize") - intField(positioner, "mExpandedViewPadding") + drop;
+    }
+
+    /** Reference Y used to size/position the expanded window so it keeps a gap above the lowered icons. */
+    private static float windowAnchorY(Object positioner) {
         Rect position = (Rect) XposedHelpers.getObjectField(positioner, "mPositionRect");
         int ime = imeIgnored() ? 0 : (Integer) XposedHelpers.callMethod(positioner, "getImeHeight");
         return position.bottom - ime - intField(positioner, "mBubbleSize") - intField(positioner, "mExpandedViewPadding");
@@ -101,7 +115,7 @@ public class ReverseBubbleLayoutMod {
     private static int expandedMaxHeight(Object positioner, boolean overflow) {
         int padding = intField(positioner, "mExpandedViewPadding");
         int reserved = overflow ? padding : intField(positioner, "mManageButtonHeightIncludingMargins");
-        float available = (bottomRowY(positioner) - padding) - expandedTopY(positioner)
+        float available = (windowAnchorY(positioner) - padding) - expandedTopY(positioner)
                 - reserved - intField(positioner, "mPointerMargin");
         return Math.max(0, (int) available);
     }
@@ -298,7 +312,7 @@ public class ReverseBubbleLayoutMod {
                     float height = (Float) XposedHelpers.callMethod(positioner, "getExpandedViewHeight", provider);
                     int max = expandedMaxHeight(positioner, true);
                     float used = height == -1f ? max : Math.min(height, max);
-                    float y = bottomRowY(positioner) - intField(positioner, "mExpandedViewPadding")
+                    float y = windowAnchorY(positioner) - intField(positioner, "mExpandedViewPadding")
                             - intField(positioner, "mPointerMargin") - used;
                     param.setResult(Math.max(y, expandedTopY(positioner)));
                 } else {

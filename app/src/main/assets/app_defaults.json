@@ -7,6 +7,19 @@
   "mobile_recents": false,
   "enable_recents_grid": false,
   "dismiss_position": "CENTER",
-  "enable_reverse_bubble": false,
-  "overflow_all_apps": false
+  "enable_reverse_bubble": true,
+  "overflow_all_apps": true,
+  "bubble_backdrop_opacity": 50,
+  "bubble_backdrop_blur": true,
+  "bubble_backdrop_blur_radius": 15,
+  "all_apps_blur_radius": 50,
+  "bubble_backdrop_custom_color_enabled": false,
+  "bubble_backdrop_custom_color": -14803410,
+  "bubble_backdrop_custom_color_role": "",
+  "all_apps_custom_color_enabled": false,
+  "all_apps_custom_color": -1503180636,
+  "all_apps_custom_color_role": "",
+  "all_apps_custom_text_color_enabled": false,
+  "all_apps_custom_text_color": -1,
+  "all_apps_custom_text_color_role": ""
 }

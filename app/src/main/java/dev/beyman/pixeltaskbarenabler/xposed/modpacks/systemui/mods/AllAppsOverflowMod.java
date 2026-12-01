@@ -194,11 +194,11 @@ public class AllAppsOverflowMod {
             search.setImeOptions(EditorInfo.IME_ACTION_SEARCH | EditorInfo.IME_FLAG_NO_EXTRACT_UI);
             search.setInputType(InputType.TYPE_CLASS_TEXT);
             search.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16);
-            TypedArray a = context.obtainStyledAttributes(new int[]{android.R.attr.textColorPrimary, android.R.attr.textColorSecondary});
-            search.setTextColor(a.getColor(0, 0xFFFFFFFF));
-            search.setHintTextColor(a.getColor(1, 0x99FFFFFF));
-            int textColor = a.getColor(0, 0xFFFFFFFF);
-            a.recycle();
+            search.setTypeface(bodyTypeface(context));
+            int initFg = resolveTextColor(context);
+            search.setTextColor(initFg);
+            search.setHintTextColor(onSurfaceVariant(context));
+            int textColor = initFg;
             // Opaque base (panel color, set once attached) under the pill, so the grid scrolling
             // behind the field never shows through it. Colors are Material 3 roles, see applySearchColors()
             GradientDrawable base = new GradientDrawable();
@@ -252,7 +252,19 @@ public class AllAppsOverflowMod {
             newGrid.setDrawSelectorOnTop(false);
             newGrid.setClipChildren(false); // the divider draws over the empty cells of its row
             newGrid.setPadding(pad, pad, pad, pad);
-            root.addView(newGrid, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
+            android.widget.FrameLayout gridSlot = new android.widget.FrameLayout(context);
+            gridSlot.addView(newGrid, new android.widget.FrameLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+
+            android.widget.ProgressBar loader = new android.widget.ProgressBar(context);
+            loader.setTag(LOADER_TAG);
+            loader.setIndeterminateTintList(android.content.res.ColorStateList.valueOf(resolveTextColor(context)));
+            android.widget.FrameLayout.LayoutParams loaderLp = new android.widget.FrameLayout.LayoutParams(
+                    ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            loaderLp.gravity = Gravity.CENTER;
+            gridSlot.addView(loader, loaderLp);
+
+            root.addView(gridSlot, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
             root.addView(search, searchParams);
 
             // The grid ends at the vertical middle of the field, where the pill spans its full
@@ -296,9 +308,18 @@ public class AllAppsOverflowMod {
         root.setVisibility(View.VISIBLE);
 
         final Object expandedViewManager = XposedHelpers.getObjectField(container, "mExpandedViewManager");
+        final View loaderView = root.findViewWithTag(LOADER_TAG);
         if (gridView.getAdapter() != null) {
+            if (loaderView != null) loaderView.setVisibility(View.GONE);
             refreshRecents(container); // Already populated; keep the current query and focus
             return;
+        }
+        if (loaderView != null) {
+            loaderView.setVisibility(View.VISIBLE);
+            if (loaderView instanceof android.widget.ProgressBar) {
+                ((android.widget.ProgressBar) loaderView).setIndeterminateTintList(
+                        android.content.res.ColorStateList.valueOf(resolveTextColor(context)));
+            }
         }
 
         final Context appContext = context.getApplicationContext() != null ? context.getApplicationContext() : context;
@@ -307,6 +328,7 @@ public class AllAppsOverflowMod {
             final List<AppEntry> entries = loadApps(appContext);
             // The overflow view belongs to the WM Shell thread, so post through the view itself
             container.post(() -> {
+                if (loaderView != null) loaderView.setVisibility(View.GONE);
                 final AppsAdapter adapter = new AppsAdapter(gridView.getContext(), entries);
                 gridView.setAdapter(adapter);
                 refreshRecents(container);
@@ -407,7 +429,12 @@ public class AllAppsOverflowMod {
 
     private static GridView gridOf(ViewGroup root) {
         for (int i = 0; i < root.getChildCount(); i++) {
-            if (root.getChildAt(i) instanceof GridView) return (GridView) root.getChildAt(i);
+            View child = root.getChildAt(i);
+            if (child instanceof GridView) return (GridView) child;
+            if (child instanceof ViewGroup) {
+                GridView nested = gridOf((ViewGroup) child);
+                if (nested != null) return nested;
+            }
         }
         return null;
     }
@@ -421,11 +448,26 @@ public class AllAppsOverflowMod {
         return new ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT);
     }
 
+    private static Drawable renderIcon(Context context, Drawable raw, int sizePx) {
+        if (raw == null) return null;
+        try {
+            android.graphics.Bitmap bmp = android.graphics.Bitmap.createBitmap(
+                    sizePx, sizePx, android.graphics.Bitmap.Config.ARGB_8888);
+            android.graphics.Canvas canvas = new android.graphics.Canvas(bmp);
+            raw.setBounds(0, 0, sizePx, sizePx);
+            raw.draw(canvas);
+            return new android.graphics.drawable.BitmapDrawable(context.getResources(), bmp);
+        } catch (Throwable t) {
+            return raw;
+        }
+    }
+
     private static List<AppEntry> loadApps(Context context) {
         PackageManager pm = context.getPackageManager();
         Intent query = new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER);
         List<ResolveInfo> resolved = pm.queryIntentActivities(query, 0);
         List<AppEntry> entries = new ArrayList<>(resolved.size());
+        int iconSize = dp(context, 48);
         for (ResolveInfo info : resolved) {
             try {
                 Intent launch = new Intent(Intent.ACTION_MAIN)
@@ -433,7 +475,8 @@ public class AllAppsOverflowMod {
                         .setClassName(info.activityInfo.packageName, info.activityInfo.name)
                         .setPackage(info.activityInfo.packageName)
                         .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-                entries.add(new AppEntry(String.valueOf(info.loadLabel(pm)), info.loadIcon(pm), launch));
+                Drawable icon = renderIcon(context, info.loadIcon(pm), iconSize);
+                entries.add(new AppEntry(String.valueOf(info.loadLabel(pm)), icon, launch));
             } catch (Throwable t) {
                 logE("AllAppsOverflowMod: skipping " + info.activityInfo, t);
             }
@@ -595,16 +638,133 @@ public class AllAppsOverflowMod {
         return context.createConfigurationContext(config);
     }
 
-    /** Stock bubble panel color (primary_dark_device_default_settings) for the current mode. */
-    private static int stockPanelColor(Context context) {
-        return context.getColor(isDark(context) ? android.R.color.system_surface_container_dark
-                : android.R.color.system_surface_container_light);
+    private static android.graphics.Typeface sBodyTypeface;
+    private static android.graphics.Typeface sBoldTypeface;
+
+    private static android.graphics.Typeface resolveSystemTypeface(Context context, String configKey, String... families) {
+        try {
+            int resId = context.getResources().getIdentifier(configKey, "string", "android");
+            if (resId != 0) {
+                String cfg = context.getString(resId);
+                if (cfg != null && !cfg.trim().isEmpty()) {
+                    android.graphics.Typeface tf = android.graphics.Typeface.create(cfg.trim(), android.graphics.Typeface.NORMAL);
+                    if (tf != null && !tf.equals(android.graphics.Typeface.DEFAULT)) return tf;
+                }
+            }
+        } catch (Throwable ignored) {
+        }
+        for (String fam : families) {
+            try {
+                android.graphics.Typeface tf = android.graphics.Typeface.create(fam, android.graphics.Typeface.NORMAL);
+                if (tf != null && !tf.equals(android.graphics.Typeface.DEFAULT)) return tf;
+            } catch (Throwable ignored) {
+            }
+        }
+        return null;
     }
 
-    /** Material 3 onSurface of the device theme, for the current light / dark mode. */
-    private static int onSurface(Context context) {
+    /** Pixel's Google Sans body font for Bubble Launcher labels and search input. */
+    private static android.graphics.Typeface bodyTypeface(Context context) {
+        if (sBodyTypeface == null) {
+            android.graphics.Typeface tf = resolveSystemTypeface(context, "config_bodyFontFamily",
+                    "google-sans-text", "google-sans");
+            sBodyTypeface = tf != null ? tf
+                    : android.graphics.Typeface.create("sans-serif", android.graphics.Typeface.NORMAL);
+        }
+        return sBodyTypeface;
+    }
+
+    /** Pixel's Google Sans bold (weight 700) font for Bubble Launcher section headers. */
+    private static android.graphics.Typeface boldTypeface(Context context) {
+        if (sBoldTypeface == null) {
+            android.graphics.Typeface tf = resolveSystemTypeface(context, "config_headlineFontFamilyBold",
+                    "google-sans-text-bold", "google-sans-bold");
+            if (tf == null) {
+                tf = android.graphics.Typeface.create(bodyTypeface(context), 700, false);
+            }
+            sBoldTypeface = tf != null ? tf
+                    : android.graphics.Typeface.create("sans-serif", android.graphics.Typeface.BOLD);
+        }
+        return sBoldTypeface;
+    }
+
+    /** Default Bubble Launcher panel color: darker primary in dark mode, lighter primary in light mode. */
+    static int themePrimaryColor(Context context) {
+        return context.getColor(isDark(context) ? android.R.color.system_accent1_800
+                : android.R.color.system_primary_dark);
+    }
+
+    /** Default Bubble Launcher text color paired with themePrimaryColor. */
+    static int themeOnPrimaryColor(Context context) {
         return context.getColor(isDark(context) ? android.R.color.system_on_surface_dark
                 : android.R.color.system_on_surface_light);
+    }
+
+    private static boolean isCustomPanelColorEnabled() {
+        try {
+            if (dev.beyman.pixeltaskbarenabler.xposed.XPrefs.Xprefs != null) {
+                return dev.beyman.pixeltaskbarenabler.xposed.XPrefs.Xprefs.getBoolean(
+                        "all_apps_custom_color_enabled",
+                        dev.beyman.pixeltaskbarenabler.utils.DefaultSettings.getBoolean("all_apps_custom_color_enabled"));
+            }
+        } catch (Throwable ignored) {
+        }
+        return false;
+    }
+
+    /** Panel ARGB color (custom picker color/role or Material 3 primary tinted for blur). */
+    static int resolvePanelArgb(Context context) {
+        if (isCustomPanelColorEnabled()) {
+            try {
+                int stored = dev.beyman.pixeltaskbarenabler.xposed.XPrefs.Xprefs.getInt(
+                        "all_apps_custom_color",
+                        dev.beyman.pixeltaskbarenabler.utils.DefaultSettings.getInt("all_apps_custom_color"));
+                String role = dev.beyman.pixeltaskbarenabler.xposed.XPrefs.Xprefs.getString(
+                        "all_apps_custom_color_role",
+                        dev.beyman.pixeltaskbarenabler.utils.DefaultSettings.getString("all_apps_custom_color_role"));
+                return dev.beyman.pixeltaskbarenabler.utils.ThemeColorRoles.resolveArgb(
+                        context, role, isDark(context), stored);
+            } catch (Throwable ignored) {
+            }
+        }
+        return (BLUR_TINT_ALPHA << 24) | (themePrimaryColor(context) & 0x00FFFFFF);
+    }
+
+    /** Opaque RGB version of the resolved Bubble Launcher panel color. */
+    static int resolvePanelSolidColor(Context context) {
+        return 0xFF000000 | (resolvePanelArgb(context) & 0x00FFFFFF);
+    }
+
+    /** Text color for Bubble Launcher labels, headers, and search input. */
+    static int resolveTextColor(Context context) {
+        try {
+            if (dev.beyman.pixeltaskbarenabler.xposed.XPrefs.Xprefs != null
+                    && dev.beyman.pixeltaskbarenabler.xposed.XPrefs.Xprefs.getBoolean(
+                            "all_apps_custom_text_color_enabled",
+                            dev.beyman.pixeltaskbarenabler.utils.DefaultSettings.getBoolean("all_apps_custom_text_color_enabled"))) {
+                int stored = dev.beyman.pixeltaskbarenabler.xposed.XPrefs.Xprefs.getInt(
+                        "all_apps_custom_text_color",
+                        dev.beyman.pixeltaskbarenabler.utils.DefaultSettings.getInt("all_apps_custom_text_color"));
+                String role = dev.beyman.pixeltaskbarenabler.xposed.XPrefs.Xprefs.getString(
+                        "all_apps_custom_text_color_role",
+                        dev.beyman.pixeltaskbarenabler.utils.DefaultSettings.getString("all_apps_custom_text_color_role"));
+                return dev.beyman.pixeltaskbarenabler.utils.ThemeColorRoles.resolveArgb(
+                        context, role, isDark(context), stored);
+            }
+        } catch (Throwable ignored) {
+        }
+        if (isCustomPanelColorEnabled()) {
+            int bg = resolvePanelSolidColor(context);
+            return android.graphics.Color.luminance(bg) >= 0.45f
+                    ? context.getColor(android.R.color.system_on_surface_light)
+                    : context.getColor(android.R.color.system_on_surface_dark);
+        }
+        return themeOnPrimaryColor(context);
+    }
+
+    private static int multiplyAlpha(int argb, float factor) {
+        int a = Math.max(0, Math.min(255, Math.round(((argb >>> 24) & 0xFF) * factor)));
+        return (a << 24) | (argb & 0x00FFFFFF);
     }
 
     /**
@@ -626,24 +786,26 @@ public class AllAppsOverflowMod {
                     break;
                 }
             }
-            // First guess from the resources; later, the color SystemUI itself applies is the source
-            // of truth, as long as it matches the current mode (it can still be the old one)
-            int panel = stockPanelColor(container.getContext());
+            int panel = resolvePanelArgb(container.getContext());
             if (expandedView != null) {
                 try {
                     XposedHelpers.callMethod(expandedView, "applyThemeAttrs");
-                    int applied = XposedHelpers.getIntField(expandedView, "mBackgroundColorFloating");
-                    boolean appliedIsDark = android.graphics.Color.luminance(applied) < 0.5f;
-                    if (appliedIsDark == isDark(container.getContext())) panel = applied;
                 } catch (Throwable t) {
-                    logE("AllAppsOverflowMod: failed to read the SystemUI panel color", t);
+                    logE("AllAppsOverflowMod: failed to refresh expandedView theme attrs", t);
                 }
             }
             container.setTag(PANEL_COLOR_TAG, panel);
             applyPanelBackground(container);
             updateSearchBackground(search);
+            View loaderView = root.findViewWithTag(LOADER_TAG);
+            if (loaderView instanceof android.widget.ProgressBar) {
+                ((android.widget.ProgressBar) loaderView).setIndeterminateTintList(
+                        android.content.res.ColorStateList.valueOf(resolveTextColor(container.getContext())));
+            }
             if (grid.getAdapter() instanceof AppsAdapter) {
-                ((AppsAdapter) grid.getAdapter()).notifyDataSetChanged();
+                AppsAdapter adapter = (AppsAdapter) grid.getAdapter();
+                adapter.refreshColors();
+                adapter.notifyDataSetChanged();
             }
             grid.invalidateViews();
         } catch (Throwable t) {
@@ -655,9 +817,9 @@ public class AllAppsOverflowMod {
     private static final int PANEL_COLOR_TAG = 0x7f5e0004;
     private static final int BLUR_LISTENER_TAG = 0x7f5e0005;
     /** Blur radius of what is behind the all apps window. */
-    private static final int BLUR_RADIUS_DP = 30;
-    /** Opacity of the theme colored tint over the blur (0-255). */
-    private static final int BLUR_TINT_ALPHA = 0xCC;
+    private static final int BLUR_RADIUS_DP = 50;
+    /** Opacity of the theme background tint over the blur (0-255). */
+    private static final int BLUR_TINT_ALPHA = 0xA6;
 
     private static View expandedViewOf(View container) {
         for (View v = container; v != null; v = v.getParent() instanceof View ? (View) v.getParent() : null) {
@@ -666,7 +828,21 @@ public class AllAppsOverflowMod {
         return null;
     }
 
+    private static int allAppsBlurRadiusDp() {
+        try {
+            if (dev.beyman.pixeltaskbarenabler.xposed.XPrefs.Xprefs != null) {
+                int val = dev.beyman.pixeltaskbarenabler.xposed.XPrefs.Xprefs.getInt(
+                        "all_apps_blur_radius",
+                        dev.beyman.pixeltaskbarenabler.utils.DefaultSettings.getInt("all_apps_blur_radius"));
+                return Math.max(0, Math.min(60, val));
+            }
+        } catch (Throwable ignored) {
+        }
+        return BLUR_RADIUS_DP;
+    }
+
     private static boolean isBlurEnabled(Context context) {
+        if (allAppsBlurRadiusDp() <= 0) return false;
         try {
             android.view.WindowManager wm = context.getSystemService(android.view.WindowManager.class);
             return wm != null && wm.isCrossWindowBlurEnabled();
@@ -683,14 +859,16 @@ public class AllAppsOverflowMod {
      */
     static void applyPanelBackground(View container) {
         try {
+            Context ctx = container.getContext();
             Object stored = container.getTag(PANEL_COLOR_TAG);
-            int panel = stored instanceof Integer ? (Integer) stored : stockPanelColor(container.getContext());
+            int panelArgb = stored instanceof Integer ? (Integer) stored : resolvePanelArgb(ctx);
+            int solidPanel = 0xFF000000 | (panelArgb & 0x00FFFFFF);
             View expandedView = expandedViewOf(container);
             float radius = expandedView != null ? XposedHelpers.getFloatField(expandedView, "mCornerRadius") : 0f;
 
             boolean blurred = false;
             Object viewRoot = XposedHelpers.callMethod(container, "getViewRootImpl");
-            if (viewRoot != null && isBlurEnabled(container.getContext())) {
+            if (viewRoot != null && isBlurEnabled(ctx)) {
                 Object blur = container.getTag(BLUR_TAG);
                 // A blur drawable belongs to one ViewRootImpl: recreate it if the window changed
                 if (!(blur instanceof Drawable) || container.getTag(BLUR_TAG + 0x100) != viewRoot) {
@@ -698,13 +876,13 @@ public class AllAppsOverflowMod {
                     container.setTag(BLUR_TAG, blur);
                     container.setTag(BLUR_TAG + 0x100, viewRoot);
                 }
-                XposedHelpers.callMethod(blur, "setBlurRadius", dp(container.getContext(), BLUR_RADIUS_DP));
+                XposedHelpers.callMethod(blur, "setBlurRadius", dp(ctx, allAppsBlurRadiusDp()));
                 XposedHelpers.callMethod(blur, "setCornerRadius", radius);
-                XposedHelpers.callMethod(blur, "setColor", (panel & 0x00FFFFFF) | (BLUR_TINT_ALPHA << 24));
+                XposedHelpers.callMethod(blur, "setColor", panelArgb);
                 if (container.getBackground() != blur) container.setBackground((Drawable) blur);
                 blurred = true;
             }
-            if (!blurred) container.setBackgroundColor(panel);
+            if (!blurred) container.setBackgroundColor(solidPanel);
 
             if (expandedView != null) {
                 // The expanded view's window container (BubbleExpandedView.mExpandedViewContainer)
@@ -712,7 +890,7 @@ public class AllAppsOverflowMod {
                 View windowContainer = (View) XposedHelpers.getObjectField(expandedView, "mExpandedViewContainer");
                 if (windowContainer != null) {
                     if (blurred) windowContainer.setBackground(null);
-                    else windowContainer.setBackgroundColor(panel);
+                    else windowContainer.setBackgroundColor(solidPanel);
                 }
                 expandedView.invalidate();
             }
@@ -720,7 +898,7 @@ public class AllAppsOverflowMod {
         } catch (Throwable t) {
             logE("AllAppsOverflowMod: failed to apply the panel background", t);
             try {
-                container.setBackgroundColor(stockPanelColor(container.getContext()));
+                container.setBackgroundColor(resolvePanelSolidColor(container.getContext()));
             } catch (Throwable ignored) {
             }
         }
@@ -818,36 +996,40 @@ public class AllAppsOverflowMod {
         container.postDelayed(() -> refreshTheme(container, true), 300);
     }
 
-    /** Material 3 onSurfaceVariant of the device theme, for the current light / dark mode. */
+    /** Secondary text / divider color derived from the resolved Bubble Launcher text color. */
     private static int onSurfaceVariant(Context context) {
-        return context.getColor(isDark(context) ? android.R.color.system_on_surface_variant_dark
-                : android.R.color.system_on_surface_variant_light);
+        return multiplyAlpha(resolveTextColor(context), 0.72f);
+    }
+
+    private static int blendColor(int base, int target, float ratio) {
+        int r = Math.round(android.graphics.Color.red(base) * (1f - ratio) + android.graphics.Color.red(target) * ratio);
+        int g = Math.round(android.graphics.Color.green(base) * (1f - ratio) + android.graphics.Color.green(target) * ratio);
+        int b = Math.round(android.graphics.Color.blue(base) * (1f - ratio) + android.graphics.Color.blue(target) * ratio);
+        return android.graphics.Color.rgb(r, g, b);
     }
 
     /**
-     * Material 3 search bar colors from the device's dynamic theme, for the current light / dark
-     * mode: container = surfaceContainerHigh, text = onSurface, hint and icon = onSurfaceVariant.
+     * Search bar colors derived from the resolved Bubble Launcher panel and text colors:
+     * pill blends the panel 16% toward text color for crisp separation, text uses resolved text
+     * color, and hint/icon use the 72% variant.
      */
     private static void applySearchColors(EditText search) {
         try {
             Context context = search.getContext();
-            boolean dark = isDark(context);
-            int container = context.getColor(dark ? android.R.color.system_surface_container_high_dark
-                    : android.R.color.system_surface_container_high_light);
-            int onSurface = context.getColor(dark ? android.R.color.system_on_surface_dark
-                    : android.R.color.system_on_surface_light);
-            int onSurfaceVariant = context.getColor(dark ? android.R.color.system_on_surface_variant_dark
-                    : android.R.color.system_on_surface_variant_light);
+            int panelSolid = resolvePanelSolidColor(context);
+            int fg = resolveTextColor(context);
+            int fgVariant = onSurfaceVariant(context);
+            int pillColor = blendColor(panelSolid, 0xFF000000 | (fg & 0x00FFFFFF), 0.16f);
 
             if (search.getBackground() instanceof LayerDrawable) {
                 GradientDrawable pill = (GradientDrawable) ((LayerDrawable) search.getBackground()).getDrawable(1);
-                if (pill.getColor() == null || pill.getColor().getDefaultColor() != container) pill.setColor(container);
+                if (pill.getColor() == null || pill.getColor().getDefaultColor() != pillColor) pill.setColor(pillColor);
             }
-            if (search.getCurrentTextColor() != onSurface) search.setTextColor(onSurface);
-            if (search.getCurrentHintTextColor() != onSurfaceVariant) search.setHintTextColor(onSurfaceVariant);
+            if (search.getCurrentTextColor() != fg) search.setTextColor(fg);
+            if (search.getCurrentHintTextColor() != fgVariant) search.setHintTextColor(fgVariant);
             Drawable icon = search.getCompoundDrawablesRelative()[0];
             if (icon == null) icon = search.getCompoundDrawables()[0];
-            if (icon != null) icon.setTint(onSurfaceVariant);
+            if (icon != null) icon.setTint(fgVariant);
         } catch (Throwable t) {
             logE("AllAppsOverflowMod: failed to apply the search field colors", t);
         }
@@ -869,7 +1051,7 @@ public class AllAppsOverflowMod {
                 if ((color >>> 24) == 0xFF) return color;
             }
         }
-        return 0xFF1F1F1F;
+        return resolvePanelSolidColor(view.getContext());
     }
 
     /** Corner radius of the enclosing BubbleExpandedView, or the dialog corner radius fallback. */
@@ -1028,7 +1210,7 @@ public class AllAppsOverflowMod {
             super(context);
             mPaint.setTextSize(TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, 14,
                     context.getResources().getDisplayMetrics()));
-            mPaint.setTypeface(android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL));
+            mPaint.setTypeface(boldTypeface(context));
             setMinimumHeight(headerRowHeight(context));
         }
 
@@ -1074,17 +1256,19 @@ public class AllAppsOverflowMod {
 
     /** Pressed state color: onSurface at 12% (Material 3 pressed state layer). */
     private static android.content.res.ColorStateList rippleColor(Context context) {
-        return android.content.res.ColorStateList.valueOf((onSurface(context) & 0x00FFFFFF) | 0x1F000000);
+        return android.content.res.ColorStateList.valueOf((resolveTextColor(context) & 0x00FFFFFF) | 0x1F000000);
     }
 
     /** Ripple limited to a rounded rect slightly inset from the cell bounds. */
-    private static Drawable rippleBackground(Context context) {
+    private static final int LOADER_TAG = 0x7f5e0008;
+
+    private static Drawable rippleBackground(Context context, android.content.res.ColorStateList color) {
         GradientDrawable mask = new GradientDrawable();
         mask.setShape(GradientDrawable.RECTANGLE);
         mask.setColor(0xFFFFFFFF);
         mask.setCornerRadius(dp(context, CELL_RIPPLE_RADIUS_DP));
         int inset = dp(context, 2);
-        return new android.graphics.drawable.RippleDrawable(rippleColor(context), null,
+        return new android.graphics.drawable.RippleDrawable(color, null,
                 new android.graphics.drawable.InsetDrawable(mask, inset));
     }
 
@@ -1108,11 +1292,24 @@ public class AllAppsOverflowMod {
 
         private int mColumns = 4;
         private String mQuery = "";
+        private int mOnSurfaceColor;
+        private int mRippleColorInt;
+        private android.content.res.ColorStateList mRippleColorList;
 
         AppsAdapter(Context context, List<AppEntry> entries) {
             mContext = context;
             mAllEntries = entries;
+            refreshColors();
             rebuild();
+        }
+
+        void refreshColors() {
+            mOnSurfaceColor = resolveTextColor(mContext);
+            int ripple = (mOnSurfaceColor & 0x00FFFFFF) | 0x1F000000;
+            if (mRippleColorList == null || mRippleColorInt != ripple) {
+                mRippleColorInt = ripple;
+                mRippleColorList = android.content.res.ColorStateList.valueOf(ripple);
+            }
         }
 
         private static String packageOf(AppEntry entry) {
@@ -1277,49 +1474,76 @@ public class AllAppsOverflowMod {
             }
 
             LinearLayout item;
-            ImageView icon;
-            TextView label;
+            AppViewHolder holder;
             if (convertView == null) {
                 item = new LinearLayout(mContext);
                 item.setOrientation(LinearLayout.VERTICAL);
                 item.setGravity(Gravity.CENTER_HORIZONTAL);
-                int pad = dp(mContext, 6);
-                item.setPadding(pad, pad, pad, pad);
-                item.setBackground(rippleBackground(mContext));
+                item.setBackground(rippleBackground(mContext, mRippleColorList));
+                // Set padding AFTER setBackground(), because RippleDrawable/InsetDrawable resets View padding
+                int padH = dp(mContext, 8);
+                int padV = dp(mContext, 10);
+                item.setPadding(padH, padV, padH, padV);
 
-                icon = new ImageView(mContext);
+                ImageView icon = new ImageView(mContext);
                 int size = dp(mContext, 48);
                 item.addView(icon, new LinearLayout.LayoutParams(size, size));
 
-                label = new TextView(mContext);
+                TextView label = new TextView(mContext);
                 label.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
+                label.setTypeface(bodyTypeface(mContext));
                 label.setGravity(Gravity.CENTER);
                 label.setMaxLines(1);
                 label.setEllipsize(android.text.TextUtils.TruncateAt.END);
-                item.addView(label, new LinearLayout.LayoutParams(
-                        ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+                label.setTextColor(mOnSurfaceColor);
+                LinearLayout.LayoutParams labelLp = new LinearLayout.LayoutParams(
+                        ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+                labelLp.topMargin = dp(mContext, 4);
+                item.addView(label, labelLp);
+
+                holder = new AppViewHolder(icon, label, mOnSurfaceColor, mRippleColorInt);
+                item.setTag(holder);
             } else {
                 item = (LinearLayout) convertView;
+                holder = (AppViewHolder) item.getTag();
             }
-            icon = (ImageView) item.getChildAt(0);
-            label = (TextView) item.getChildAt(1);
 
             if (type == TYPE_EMPTY_APP) {
                 // Same size as an app cell, so the row keeps the app height
-                icon.setImageDrawable(null);
-                label.setText(" ");
-                item.setVisibility(View.INVISIBLE);
+                holder.icon.setImageDrawable(null);
+                holder.label.setText(" ");
+                if (item.getVisibility() != View.INVISIBLE) item.setVisibility(View.INVISIBLE);
                 return item;
             }
-            item.setVisibility(View.VISIBLE);
-            label.setTextColor(onSurface(mContext));
-            if (item.getBackground() instanceof android.graphics.drawable.RippleDrawable) {
-                ((android.graphics.drawable.RippleDrawable) item.getBackground()).setColor(rippleColor(mContext));
+            if (item.getVisibility() != View.VISIBLE) item.setVisibility(View.VISIBLE);
+            if (holder.textColor != mOnSurfaceColor) {
+                holder.label.setTextColor(mOnSurfaceColor);
+                holder.textColor = mOnSurfaceColor;
+            }
+            if (holder.rippleColor != mRippleColorInt) {
+                if (item.getBackground() instanceof android.graphics.drawable.RippleDrawable) {
+                    ((android.graphics.drawable.RippleDrawable) item.getBackground()).setColor(mRippleColorList);
+                }
+                holder.rippleColor = mRippleColorInt;
             }
             AppEntry entry = (AppEntry) mItems.get(position);
-            icon.setImageDrawable(entry.icon);
-            label.setText(entry.label);
+            holder.icon.setImageDrawable(entry.icon);
+            holder.label.setText(entry.label);
             return item;
+        }
+
+        private static final class AppViewHolder {
+            final ImageView icon;
+            final TextView label;
+            int textColor;
+            int rippleColor;
+
+            AppViewHolder(ImageView icon, TextView label, int textColor, int rippleColor) {
+                this.icon = icon;
+                this.label = label;
+                this.textColor = textColor;
+                this.rippleColor = rippleColor;
+            }
         }
     }
 }
