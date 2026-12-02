@@ -1,5 +1,6 @@
 package dev.beyman.pixeltaskbarenabler.ui;
 
+import android.content.res.ColorStateList;
 import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
@@ -166,11 +167,15 @@ public class HomeFragment extends Fragment {
         ImageView headerIcon = root.findViewById(R.id.header_app_icon);
         if (headerIcon == null) return;
         if (iconIndex == 1) {
-            headerIcon.setImageResource(R.mipmap.ic_launcher_themed);
+            headerIcon.setImageResource(R.drawable.ic_launcher_foreground_themed);
+            headerIcon.setImageTintList(null);
         } else if (iconIndex == 2) {
-            headerIcon.setImageResource(R.mipmap.ic_launcher_mono);
+            headerIcon.setImageResource(R.drawable.ic_launcher_monochrome);
+            headerIcon.setImageTintList(ColorStateList.valueOf(
+                    MaterialColors.getColor(headerIcon, com.google.android.material.R.attr.colorOnSurface)));
         } else {
-            headerIcon.setImageResource(R.mipmap.ic_launcher);
+            headerIcon.setImageResource(R.drawable.ic_launcher_foreground);
+            headerIcon.setImageTintList(null);
         }
     }
 

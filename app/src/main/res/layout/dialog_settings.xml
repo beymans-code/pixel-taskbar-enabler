@@ -185,7 +185,7 @@
                         app:cardCornerRadius="65dp"
                         app:cardElevation="0dp"
                         app:strokeWidth="0dp"
-                        app:cardBackgroundColor="@android:color/transparent">
+                        app:cardBackgroundColor="#FFFFFF">
                         <ImageView
                             android:layout_width="match_parent"
                             android:layout_height="match_parent"
@@ -221,7 +221,7 @@
                         app:cardCornerRadius="65dp"
                         app:cardElevation="0dp"
                         app:strokeWidth="0dp"
-                        app:cardBackgroundColor="@android:color/transparent">
+                        app:cardBackgroundColor="@color/material_dynamic_primary90">
                         <ImageView
                             android:layout_width="match_parent"
                             android:layout_height="match_parent"
@@ -257,7 +257,7 @@
                         app:cardCornerRadius="65dp"
                         app:cardElevation="0dp"
                         app:strokeWidth="0dp"
-                        app:cardBackgroundColor="@android:color/transparent">
+                        app:cardBackgroundColor="#FFFFFF">
                         <ImageView
                             android:layout_width="match_parent"
                             android:layout_height="match_parent"
