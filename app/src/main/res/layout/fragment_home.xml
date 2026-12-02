@@ -74,6 +74,142 @@
 
         <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:paddingTop="12dp" android:paddingBottom="24dp">
 
+            <!-- Warning Banner: Xposed Module Inactive -->
+            <com.google.android.material.card.MaterialCardView
+                android:id="@+id/card_warning_xposed"
+                style="?attr/materialCardViewFilledStyle"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="12dp"
+                android:clickable="true"
+                android:focusable="true"
+                android:foreground="?attr/selectableItemBackground"
+                android:visibility="gone"
+                app:cardBackgroundColor="?attr/colorErrorContainer"
+                app:cardCornerRadius="24dp"
+                app:cardElevation="0dp"
+                app:cardPreventCornerOverlap="false"
+                app:strokeWidth="0dp">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal"
+                    android:paddingHorizontal="14dp"
+                    android:paddingVertical="12dp">
+
+                    <com.google.android.material.card.MaterialCardView
+                        android:layout_width="36dp"
+                        android:layout_height="36dp"
+                        android:layout_marginEnd="12dp"
+                        app:cardBackgroundColor="?attr/colorError"
+                        app:cardCornerRadius="18dp"
+                        app:cardElevation="0dp"
+                        app:strokeWidth="0dp">
+
+                        <ImageView
+                            android:layout_width="20dp"
+                            android:layout_height="20dp"
+                            android:layout_gravity="center"
+                            android:importantForAccessibility="no"
+                            android:src="@drawable/ic_xposed"
+                            app:tint="?attr/colorOnError" />
+                    </com.google.android.material.card.MaterialCardView>
+
+                    <TextView
+                        android:id="@+id/text_warning_xposed"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:text="@string/warning_xposed_inactive"
+                        android:textColor="?attr/colorOnErrorContainer"
+                        android:textSize="13sp" />
+
+                    <TextView
+                        android:id="@+id/action_warning_xposed"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="12dp"
+                        android:fontFamily="@font/spacemono_bold"
+                        android:paddingHorizontal="6dp"
+                        android:paddingVertical="6dp"
+                        android:text="@string/warning_open_generic"
+                        android:textColor="?attr/colorOnErrorContainer"
+                        android:textSize="13sp"
+                        android:textStyle="bold"
+                        app:fontFamily="@font/spacemono_bold" />
+                </LinearLayout>
+            </com.google.android.material.card.MaterialCardView>
+
+            <!-- Warning Banner: Missing Superuser Permission -->
+            <com.google.android.material.card.MaterialCardView
+                android:id="@+id/card_warning_root"
+                style="?attr/materialCardViewFilledStyle"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="12dp"
+                android:clickable="true"
+                android:focusable="true"
+                android:foreground="?attr/selectableItemBackground"
+                android:visibility="gone"
+                app:cardBackgroundColor="?attr/colorErrorContainer"
+                app:cardCornerRadius="24dp"
+                app:cardElevation="0dp"
+                app:cardPreventCornerOverlap="false"
+                app:strokeWidth="0dp">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal"
+                    android:paddingHorizontal="14dp"
+                    android:paddingVertical="12dp">
+
+                    <com.google.android.material.card.MaterialCardView
+                        android:layout_width="36dp"
+                        android:layout_height="36dp"
+                        android:layout_marginEnd="12dp"
+                        app:cardBackgroundColor="?attr/colorError"
+                        app:cardCornerRadius="18dp"
+                        app:cardElevation="0dp"
+                        app:strokeWidth="0dp">
+
+                        <ImageView
+                            android:layout_width="20dp"
+                            android:layout_height="20dp"
+                            android:layout_gravity="center"
+                            android:importantForAccessibility="no"
+                            android:src="@drawable/ic_superuser"
+                            app:tint="?attr/colorOnError" />
+                    </com.google.android.material.card.MaterialCardView>
+
+                    <TextView
+                        android:id="@+id/text_warning_root"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:text="@string/warning_root_missing"
+                        android:textColor="?attr/colorOnErrorContainer"
+                        android:textSize="13sp" />
+
+                    <TextView
+                        android:id="@+id/action_warning_root"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="12dp"
+                        android:fontFamily="@font/spacemono_bold"
+                        android:paddingHorizontal="6dp"
+                        android:paddingVertical="6dp"
+                        android:text="@string/warning_open_generic"
+                        android:textColor="?attr/colorOnErrorContainer"
+                        android:textSize="13sp"
+                        android:textStyle="bold"
+                        app:fontFamily="@font/spacemono_bold" />
+                </LinearLayout>
+            </com.google.android.material.card.MaterialCardView>
+
             <!-- Subheader + card: what's new on GitHub (filled once the latest release is fetched) -->
             <TextView android:id="@+id/whats_new_header" style="@style/Widget.App.SettingsSectionHeader" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginStart="4dp" android:layout_marginBottom="8dp" android:fontFamily="@font/bebas_neue_regular" android:text="@string/whats_new_title" android:visibility="gone" app:fontFamily="@font/bebas_neue_regular" />
 

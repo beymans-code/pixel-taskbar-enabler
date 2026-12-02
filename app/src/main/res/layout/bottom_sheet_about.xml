@@ -90,6 +90,7 @@
                     android:layout_height="wrap_content"
                     android:layout_marginBottom="12dp"
                     android:text="@string/changelog_title"
+                    android:textAlignment="textStart"
                     app:icon="@drawable/about" />
 
                 <com.google.android.material.button.MaterialButton
@@ -99,6 +100,7 @@
                     android:layout_height="wrap_content"
                     android:layout_marginBottom="12dp"
                     android:text="@string/update_check"
+                    android:textAlignment="textStart"
                     app:icon="@drawable/ic_system_update" />
 
                 <!-- Subtítulo -->
@@ -143,6 +145,21 @@
                     app:backgroundTint="?attr/colorPrimary"
                     app:fontFamily="@font/spacemono_bold"
                     app:icon="@drawable/link"
+                    app:iconTint="?attr/colorOnPrimary" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnGithub"
+                    style="?attr/materialButtonTonalStyle"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginBottom="8dp"
+                    android:text="@string/github_profile"
+                    android:textAlignment="textStart"
+                    android:textColor="?attr/colorOnPrimary"
+                    android:textSize="14sp"
+                    app:backgroundTint="?attr/colorPrimary"
+                    app:fontFamily="@font/spacemono_bold"
+                    app:icon="@drawable/code"
                     app:iconTint="?attr/colorOnPrimary" />
 
                 <TextView

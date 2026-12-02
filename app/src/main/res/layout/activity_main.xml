@@ -69,7 +69,7 @@
                     android:focusable="true"
                     android:gravity="center"
                     android:orientation="vertical"
-                    android:paddingHorizontal="8dp">
+                    android:paddingHorizontal="2dp">
 
                     <ImageView
                         android:layout_width="24dp"
@@ -82,11 +82,13 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="2dp"
+                        android:fontFamily="@font/poppins"
                         android:gravity="center"
                         android:maxLines="1"
                         android:text="@string/btn_logs"
                         android:textColor="?attr/colorOnSurface"
-                        android:textSize="10sp" />
+                        android:textSize="9sp"
+                        app:fontFamily="@font/poppins" />
                 </LinearLayout>
 
                 <!-- Button Instructions -->
@@ -100,7 +102,7 @@
                     android:focusable="true"
                     android:gravity="center"
                     android:orientation="vertical"
-                    android:paddingHorizontal="8dp">
+                    android:paddingHorizontal="2dp">
 
                     <ImageView
                         android:layout_width="24dp"
@@ -113,11 +115,13 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="2dp"
+                        android:fontFamily="@font/poppins"
                         android:gravity="center"
                         android:maxLines="1"
                         android:text="@string/btn_instructions"
                         android:textColor="?attr/colorOnSurface"
-                        android:textSize="10sp" />
+                        android:textSize="9sp"
+                        app:fontFamily="@font/poppins" />
                 </LinearLayout>
 
                 <!-- Button About -->
@@ -131,7 +135,7 @@
                     android:focusable="true"
                     android:gravity="center"
                     android:orientation="vertical"
-                    android:paddingHorizontal="8dp">
+                    android:paddingHorizontal="2dp">
 
                     <ImageView
                         android:layout_width="24dp"
@@ -144,11 +148,13 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="2dp"
+                        android:fontFamily="@font/poppins"
                         android:gravity="center"
                         android:maxLines="1"
                         android:text="@string/btn_about"
                         android:textColor="?attr/colorOnSurface"
-                        android:textSize="10sp" />
+                        android:textSize="9sp"
+                        app:fontFamily="@font/poppins" />
                 </LinearLayout>
 
                 <!-- Button Settings -->
@@ -162,7 +168,7 @@
                     android:focusable="true"
                     android:gravity="center"
                     android:orientation="vertical"
-                    android:paddingHorizontal="8dp">
+                    android:paddingHorizontal="2dp">
 
                     <ImageView
                         android:layout_width="24dp"
@@ -175,11 +181,13 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="2dp"
+                        android:fontFamily="@font/poppins"
                         android:gravity="center"
                         android:maxLines="1"
                         android:text="@string/btn_settings"
                         android:textColor="?attr/colorOnSurface"
-                        android:textSize="10sp" />
+                        android:textSize="9sp"
+                        app:fontFamily="@font/poppins" />
                 </LinearLayout>
 
             </LinearLayout>

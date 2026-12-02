@@ -26,6 +26,7 @@ import com.google.android.material.slider.Slider;
 import com.google.android.material.transition.MaterialSharedAxis;
 
 import dev.beyman.pixeltaskbarenabler.MainActivity;
+import dev.beyman.pixeltaskbarenabler.PixelTaskbarEnabler;
 import dev.beyman.pixeltaskbarenabler.R;
 import dev.beyman.pixeltaskbarenabler.utils.DefaultSettings;
 import dev.beyman.pixeltaskbarenabler.utils.ThemeColorRoles;
@@ -406,9 +407,14 @@ public class CategorySettingsFragment extends Fragment {
         isBinding = true;
 
         boolean moduleEnabled = state.isModuleEnabled();
+        boolean envReady = PixelTaskbarEnabler.get().isEnvironmentReady();
         View banner = root.findViewById(R.id.card_module_disabled_banner);
         if (banner != null) {
             banner.setVisibility(moduleEnabled ? View.GONE : View.VISIBLE);
+        }
+        View quickEnableBtn = root.findViewById(R.id.btn_enable_module_quick);
+        if (quickEnableBtn != null) {
+            quickEnableBtn.setVisibility(envReady ? View.VISIBLE : View.GONE);
         }
 
         switch (category) {

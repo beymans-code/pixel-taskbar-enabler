@@ -24,6 +24,10 @@
 		<item name="colorSurface">?attr/colorSurfaceContainer</item>
 		<item name="bottomSheetDialogTheme">@style/ThemeOverlay.App.BottomSheetDialog</item>
 		<item name="materialSwitchStyle">@style/Widget.App.MaterialSwitch</item>
+		<item name="materialButtonStyle">@style/Widget.App.Button</item>
+		<item name="materialButtonOutlinedStyle">@style/Widget.App.Button.Outlined</item>
+		<item name="borderlessButtonStyle">@style/Widget.App.Button.Text</item>
+		<item name="textAppearanceLabelLarge">@style/TextAppearance.App.LabelLarge</item>
 	</style>
 
 	<style name="AppTheme.PixelTaskbarEnabler.SplashScreen" parent="Theme.SplashScreen">

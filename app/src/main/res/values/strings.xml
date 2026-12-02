@@ -151,8 +151,9 @@
     <string name="instruction_0">
         <b>Prerequisites:</b>\n&#8226; Rooted Pixel device (Magisk, KernelSU, or APatch)\n&#8226; Active Zygisk environment\n&#8226; Xposed framework installed (LSPosed, Vector, etc.)\n\n<b>Note:</b> Enable both <i>Pixel Launcher</i> and <i>System UI</i> in your Xposed manager scope for all features.</string>
     <string name="instruction_1">1. Open Xposed (<a href="https://github.com/JingMatrix/Vector">JingMatrix/Vector</a>), enable the module, and check both \'Pixel Launcher\' and \'System UI\'.</string>
-    <string name="instruction_2">2. Ensure an active Zygisk environment (e.g., <a href="https://github.com/JingMatrix/NeoZygisk">NeoZygisk</a>).</string>
-    <string name="instruction_3">3. Grant root permissions to Pixel Taskbar Enabler in your manager (<a href="https://github.com/tiann/KernelSU">KernelSU</a>, <a href="https://github.com/topjohnwu/Magisk">Magisk</a>, or APatch).</string>
+    <string name="instruction_2">2. Ensure an active Zygisk environment (e.g., <a href="https://github.com/JingMatrix/NeoZygisk">NeoZygisk</a>).
+    </string>
+    <string name="instruction_3">3. Grant root permissions to Pixel Taskbar Enabler in your manager (<a href="https://github.com/tiann/KernelSU">KernelSU</a>,        <a href="https://github.com/topjohnwu/Magisk">Magisk</a>, or APatch).</string>
     <string name="instruction_4">4. Turn on <b>Enable Module</b>, explore the 4 categories (Taskbar, Recents, Bubbles, Bubble Launcher), configure BottomSheet selectors (such as All-Apps left/right position), swipe back with Predictive Back, and tap <b>+</b> &#8594; Save (with Undo/Redo support).</string>
     <string name="instruction_5">5. Use the top-right <b>&#8942;</b> menu anytime to restart System UI &amp; Pixel Launcher or reset all settings to defaults.</string>
 
@@ -289,4 +290,10 @@
     <string name="icon_position_right">Right</string>
     <string name="confirm_reset_type_prompt">Type <b>restore</b> to enable reset</string>
     <string name="confirm_reset_type_hint">restore</string>
+    <string name="warning_root_missing">Without <b>root access</b>, you\'ll have to <b>reboot</b> or <b>restart System UI / Launcher manually</b> after applying changes.</string>
+    <string name="warning_xposed_inactive"><b>Xposed is required</b> for this module to work. Enable it in your manager.</string>
+    <string name="warning_open_manager">Open %1$s</string>
+    <string name="warning_open_generic">Open</string>
+    <string name="warning_manager_not_found">Manager app not found on this device</string>
+    <string name="github_profile">GitHub · beymans-code</string>
 </resources>

@@ -3,7 +3,13 @@ package dev.beyman.pixeltaskbarenabler.ui;
 import android.annotation.SuppressLint;
 import android.content.Context;
 import android.content.res.Configuration;
+import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
+import android.text.SpannableStringBuilder;
+import android.text.Spanned;
+import android.text.TextPaint;
+import android.text.style.ClickableSpan;
+import android.text.style.MetricAffectingSpan;
 import android.util.TypedValue;
 import android.view.HapticFeedbackConstants;
 import android.view.MotionEvent;
@@ -12,6 +18,7 @@ import android.view.ViewConfiguration;
 import android.widget.TextView;
 
 import androidx.annotation.NonNull;
+import androidx.core.content.res.ResourcesCompat;
 import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
@@ -253,5 +260,36 @@ public final class UiHelpers {
         if ("RIGHT_MIDDLE".equals(dismissPosition)) return context.getString(R.string.dismiss_pos_right);
         if ("BOTTOM_MIDDLE".equals(dismissPosition)) return context.getString(R.string.dismiss_pos_bottom);
         return context.getString(R.string.dismiss_pos_center);
+    }
+
+    /**
+     * Applies Space Mono Bold to all clickable/URL spans inside the given TextView.
+     */
+    public static void applySpaceMonoToLinks(@NonNull TextView textView) {
+        CharSequence text = textView.getText();
+        if (!(text instanceof Spanned)) return;
+        Typeface spaceMono = ResourcesCompat.getFont(textView.getContext(), R.font.spacemono_bold);
+        if (spaceMono == null) return;
+        Spanned spanned = (Spanned) text;
+        ClickableSpan[] spans = spanned.getSpans(0, spanned.length(), ClickableSpan.class);
+        if (spans.length == 0) return;
+
+        SpannableStringBuilder ssb = new SpannableStringBuilder(spanned);
+        for (ClickableSpan span : spans) {
+            int start = ssb.getSpanStart(span);
+            int end = ssb.getSpanEnd(span);
+            ssb.setSpan(new MetricAffectingSpan() {
+                @Override
+                public void updateDrawState(@NonNull TextPaint tp) {
+                    tp.setTypeface(spaceMono);
+                }
+
+                @Override
+                public void updateMeasureState(@NonNull TextPaint tp) {
+                    tp.setTypeface(spaceMono);
+                }
+            }, start, end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        }
+        textView.setText(ssb);
     }
 }

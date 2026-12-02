@@ -25,6 +25,7 @@ import com.topjohnwu.superuser.ipc.RootService;
 import java.lang.reflect.Field;
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 
@@ -47,6 +48,8 @@ public class PixelTaskbarEnabler extends Application {
 	private ServiceConnection mCoreRootServiceConnection;
 	private IRootProviderService mCoreRootService;
 	private XposedService mXposedService;
+	private volatile boolean mHasRootAccess = false;
+	private final CopyOnWriteArrayList<Runnable> xposedStateListeners = new CopyOnWriteArrayList<>();
 
 	public void onCreate() {
 		super.onCreate();
@@ -66,12 +69,47 @@ public class PixelTaskbarEnabler extends Application {
 			@Override
 			public void onServiceBind(@NonNull XposedService service) {
 				mXposedService = service;
+				notifyXposedStateChanged();
 				callback.serviceReady(service);
 			}
 
 			@Override
 			public void onServiceDied(@NonNull XposedService service) {
 				mXposedService = null;
+				notifyXposedStateChanged();
+			}
+		});
+	}
+
+	public boolean isXposedActive() {
+		return mXposedService != null;
+	}
+
+	public void setRootAccessGranted(boolean granted) {
+		mHasRootAccess = granted;
+	}
+
+	public boolean isRootGranted() {
+		Shell cached = Shell.getCachedShell();
+		return mHasRootAccess || (cached != null && cached.isRoot());
+	}
+
+	public boolean isEnvironmentReady() {
+		return isRootGranted() && isXposedActive();
+	}
+
+	public void addXposedStateListener(@NonNull Runnable listener) {
+		xposedStateListeners.addIfAbsent(listener);
+	}
+
+	public void removeXposedStateListener(@NonNull Runnable listener) {
+		xposedStateListeners.remove(listener);
+	}
+
+	private void notifyXposedStateChanged() {
+		mainThreadHandler.post(() -> {
+			for (Runnable listener : xposedStateListeners) {
+				listener.run();
 			}
 		});
 	}

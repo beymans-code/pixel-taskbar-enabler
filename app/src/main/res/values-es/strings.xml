@@ -151,8 +151,9 @@
     <string name="instruction_0">
         <b>Prerrequisitos:</b>\n&#8226; Dispositivo Pixel rooteado (Magisk, KernelSU o APatch)\n&#8226; Entorno Zygisk activo\n&#8226; Entorno Xposed instalado (LSPosed, Vector, etc.)\n\n<b>Nota:</b> Marca tanto <i>Pixel Launcher</i> como <i>System UI</i> en el alcance de tu gestor Xposed para usar todas las funciones.</string>
     <string name="instruction_1">1. Abre Xposed (<a href="https://github.com/JingMatrix/Vector">JingMatrix/Vector</a>), activa el módulo y marca \'Pixel Launcher\' y \'System UI\'.</string>
-    <string name="instruction_2">2. Asegúrate de tener un entorno Zygisk activo (ej. <a href="https://github.com/JingMatrix/NeoZygisk">NeoZygisk</a>).</string>
-    <string name="instruction_3">3. Concede permisos de root a Pixel Taskbar Enabler en tu gestor (<a href="https://github.com/tiann/KernelSU">KernelSU</a>, <a href="https://github.com/topjohnwu/Magisk">Magisk</a> o APatch).</string>
+    <string name="instruction_2">2. Asegúrate de tener un entorno Zygisk activo (ej. <a href="https://github.com/JingMatrix/NeoZygisk">NeoZygisk</a>).
+    </string>
+    <string name="instruction_3">3. Concede permisos de root a Pixel Taskbar Enabler en tu gestor (<a href="https://github.com/tiann/KernelSU">KernelSU</a>,        <a href="https://github.com/topjohnwu/Magisk">Magisk</a> o APatch).</string>
     <string name="instruction_4">4. Activa <b>Activar módulo</b>, ajusta las 4 categorías (Barra de tareas, Recientes, Burbujas, Bubble Launcher), elige opciones en los selectores BottomSheet (como la posición izquierda/derecha de apps), retrocede con gesto predictivo y pulsa <b>+</b> &#8594; Guardar (con Deshacer/Rehacer).</string>
     <string name="instruction_5">5. Usa el menú <b>&#8942;</b> superior derecho cuando necesites reiniciar System UI y Pixel Launcher o restablecer las configuraciones.</string>
 
@@ -292,4 +293,10 @@
     <string name="icon_position_right">Derecha</string>
     <string name="confirm_reset_type_prompt">Escribe <b>restore</b> para habilitar el botón</string>
     <string name="confirm_reset_type_hint">restore</string>
+    <string name="warning_root_missing">Sin <b>acceso root</b>, tendrás que <b>reiniciar</b> el dispositivo o <b>System UI / Launcher manualmente</b> tras aplicar cambios.</string>
+    <string name="warning_xposed_inactive"><b>Xposed es obligatorio</b> para que el módulo funcione. Actívalo en tu gestor.</string>
+    <string name="warning_open_manager">Abrir %1$s</string>
+    <string name="warning_open_generic">Abrir</string>
+    <string name="warning_manager_not_found">No se encontró el gestor en este dispositivo</string>
+    <string name="github_profile">GitHub · beymans-code</string>
 </resources>

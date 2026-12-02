@@ -1,7 +1,10 @@
 package dev.beyman.pixeltaskbarenabler.ui;
 
 import android.content.res.ColorStateList;
+import android.graphics.Paint;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
@@ -20,10 +23,16 @@ import com.google.android.material.appbar.AppBarLayout;
 import com.google.android.material.color.MaterialColors;
 import com.google.android.material.materialswitch.MaterialSwitch;
 import com.google.android.material.transition.MaterialSharedAxis;
+import com.topjohnwu.superuser.Shell;
+
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 
 import dev.beyman.pixeltaskbarenabler.MainActivity;
+import dev.beyman.pixeltaskbarenabler.PixelTaskbarEnabler;
 import dev.beyman.pixeltaskbarenabler.R;
 import dev.beyman.pixeltaskbarenabler.utils.AvatarLoader;
+import dev.beyman.pixeltaskbarenabler.utils.ManagerLauncher;
 import dev.beyman.pixeltaskbarenabler.utils.UpdateManager;
 import dev.beyman.pixeltaskbarenabler.utils.WhatsNewSheet;
 
@@ -33,6 +42,17 @@ import dev.beyman.pixeltaskbarenabler.utils.WhatsNewSheet;
 public class HomeFragment extends Fragment {
 
     private SettingsViewModel viewModel;
+    private View cardEnableModule;
+    private View cardWarningRoot;
+    private View cardWarningXposed;
+    private TextView actionWarningRoot;
+    private TextView actionWarningXposed;
+    private boolean isRootReady = false;
+    private boolean isXposedReady = false;
+    private final Handler mainHandler = new Handler(Looper.getMainLooper());
+    private final ExecutorService rootCheckExecutor = Executors.newSingleThreadExecutor();
+    private final Runnable xposedListener = this::updateXposedBanner;
+    private final Runnable xposedGraceCheck = this::updateXposedBanner;
     private boolean isBinding = false;
 
     private MaterialSwitch taskbarSwitch;
@@ -90,6 +110,7 @@ public class HomeFragment extends Fragment {
             btnHeaderMenu.setOnClickListener(activity::showHeaderActionsMenu);
         }
 
+        cardEnableModule = view.findViewById(R.id.card_enable_module);
         taskbarSwitch = view.findViewById(R.id.taskbar_switch);
         taskbarSubtitle = view.findViewById(R.id.tv_category_taskbar_subtitle);
         recentsSubtitle = view.findViewById(R.id.tv_category_recents_subtitle);
@@ -98,7 +119,7 @@ public class HomeFragment extends Fragment {
         UiHelpers.bindSwitchCardTap(view, R.id.card_enable_module, R.id.taskbar_switch);
         if (taskbarSwitch != null) {
             taskbarSwitch.setOnCheckedChangeListener((buttonView, isChecked) -> {
-                if (isBinding) return;
+                if (isBinding || !isRootReady || !isXposedReady) return;
                 UiHelpers.vibrate(buttonView, MainActivity.VibrateType.CLOCK_TICK);
                 viewModel.updateDraft(
                         viewModel.getDraft().toBuilder()
@@ -123,6 +144,7 @@ public class HomeFragment extends Fragment {
             bindWhatsNew(cachedRelease);
         }
 
+        setupWarningBanners(view);
         renderState(viewModel.getDraft());
     }
 
@@ -146,12 +168,119 @@ public class HomeFragment extends Fragment {
     public void onStart() {
         super.onStart();
         viewModel.addListener(settingsListener);
+        PixelTaskbarEnabler.get().addXposedStateListener(xposedListener);
+    }
+
+    @Override
+    public void onResume() {
+        super.onResume();
+        refreshStatusBanners();
     }
 
     @Override
     public void onStop() {
+        PixelTaskbarEnabler.get().removeXposedStateListener(xposedListener);
+        mainHandler.removeCallbacks(xposedGraceCheck);
         viewModel.removeListener(settingsListener);
         super.onStop();
+    }
+
+    @Override
+    public void onDestroyView() {
+        cardEnableModule = null;
+        cardWarningRoot = null;
+        cardWarningXposed = null;
+        actionWarningRoot = null;
+        actionWarningXposed = null;
+        super.onDestroyView();
+    }
+
+    private void setupWarningBanners(@NonNull View root) {
+        cardWarningRoot = root.findViewById(R.id.card_warning_root);
+        actionWarningRoot = root.findViewById(R.id.action_warning_root);
+        cardWarningXposed = root.findViewById(R.id.card_warning_xposed);
+        actionWarningXposed = root.findViewById(R.id.action_warning_xposed);
+
+        bindWarningAction(cardWarningRoot, actionWarningRoot,
+                ManagerLauncher.findRootManager(requireContext()));
+        bindWarningAction(cardWarningXposed, actionWarningXposed,
+                ManagerLauncher.findXposedManager(requireContext()));
+    }
+
+    private void bindWarningAction(
+            @Nullable View card,
+            @Nullable TextView actionView,
+            @Nullable ManagerLauncher.ManagerTarget target) {
+        if (card == null || actionView == null) return;
+        actionView.setPaintFlags(actionView.getPaintFlags() | Paint.UNDERLINE_TEXT_FLAG);
+        if (target != null) {
+            actionView.setText(getString(R.string.warning_open_manager, target.displayName));
+        } else {
+            actionView.setText(R.string.warning_open_generic);
+        }
+        View.OnClickListener clickListener = v -> {
+            UiHelpers.vibrate(v, MainActivity.VibrateType.VIRTUAL_KEY);
+            ManagerLauncher.launchOrNotify(requireContext(), target);
+        };
+        card.setOnClickListener(clickListener);
+        actionView.setOnClickListener(clickListener);
+    }
+
+    private void refreshStatusBanners() {
+        rootCheckExecutor.execute(() -> {
+            Shell cached = Shell.getCachedShell();
+            boolean hasRoot;
+            if (cached != null && cached.isRoot()) {
+                hasRoot = true;
+            } else if (cached != null) {
+                try (Shell probe = Shell.Builder.create().build()) {
+                    hasRoot = probe.isRoot();
+                } catch (Throwable ignored) {
+                    hasRoot = false;
+                }
+            } else {
+                hasRoot = Shell.getShell().isRoot();
+            }
+            boolean rootGranted = hasRoot;
+            PixelTaskbarEnabler.get().setRootAccessGranted(rootGranted);
+            mainHandler.post(() -> {
+                isRootReady = rootGranted;
+                if (cardWarningRoot != null) {
+                    cardWarningRoot.setVisibility(rootGranted ? View.GONE : View.VISIBLE);
+                }
+                updateEnableModuleAvailability();
+            });
+        });
+
+        mainHandler.removeCallbacks(xposedGraceCheck);
+        if (PixelTaskbarEnabler.get().isXposedActive()) {
+            updateXposedBanner();
+        } else {
+            isXposedReady = false;
+            updateEnableModuleAvailability();
+            // Brief grace window so XposedService can finish binding without flashing the banner
+            mainHandler.postDelayed(xposedGraceCheck, 450);
+        }
+    }
+
+    private void updateXposedBanner() {
+        isXposedReady = PixelTaskbarEnabler.get().isXposedActive();
+        if (cardWarningXposed != null) {
+            cardWarningXposed.setVisibility(isXposedReady ? View.GONE : View.VISIBLE);
+        }
+        updateEnableModuleAvailability();
+    }
+
+    private void updateEnableModuleAvailability() {
+        boolean ready = isRootReady && isXposedReady;
+        if (cardEnableModule != null) {
+            cardEnableModule.setEnabled(ready);
+            cardEnableModule.setClickable(ready);
+            cardEnableModule.setAlpha(ready ? 1.0f : 0.5f);
+        }
+        if (taskbarSwitch != null) {
+            taskbarSwitch.setEnabled(ready);
+        }
     }
 
     private void wireCategoryCard(@NonNull View root, int cardId, @NonNull SettingsCategory category) {

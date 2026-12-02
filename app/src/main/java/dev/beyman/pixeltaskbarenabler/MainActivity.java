@@ -238,21 +238,27 @@ public class MainActivity extends AppCompatActivity {
         View itemRestart = popupRoot.findViewById(R.id.menu_item_restart_services);
         View itemReset = popupRoot.findViewById(R.id.menu_item_reset_settings);
 
-        itemRestart.setOnClickListener(v -> {
-            vibrate(v, VibrateType.VIRTUAL_KEY);
-            popupWindow.dismiss();
-            showConfirmationBottomSheet(
-                    R.drawable.ic_restart,
-                    R.string.confirm_restart_title,
-                    R.string.confirm_restart_message,
-                    R.string.confirm_restart_positive,
-                    false,
-                    () -> {
-                        Toast.makeText(this, R.string.restarting_systemui_launcher, Toast.LENGTH_SHORT).show();
-                        restartLauncher();
-                        restartSystemUI();
-                    });
-        });
+        boolean hasRoot = PixelTaskbarEnabler.get().isRootGranted();
+        itemRestart.setEnabled(hasRoot);
+        itemRestart.setClickable(hasRoot);
+        itemRestart.setAlpha(hasRoot ? 1.0f : 0.45f);
+        if (hasRoot) {
+            itemRestart.setOnClickListener(v -> {
+                vibrate(v, VibrateType.VIRTUAL_KEY);
+                popupWindow.dismiss();
+                showConfirmationBottomSheet(
+                        R.drawable.ic_restart,
+                        R.string.confirm_restart_title,
+                        R.string.confirm_restart_message,
+                        R.string.confirm_restart_positive,
+                        false,
+                        () -> {
+                            Toast.makeText(this, R.string.restarting_systemui_launcher, Toast.LENGTH_SHORT).show();
+                            restartLauncher();
+                            restartSystemUI();
+                        });
+            });
+        }
 
         itemReset.setOnClickListener(v -> {
             vibrate(v, VibrateType.VIRTUAL_KEY);
@@ -898,6 +904,7 @@ public class MainActivity extends AppCompatActivity {
                 TextView textView = itemView.findViewById(R.id.feature_text);
                 if (textView != null) {
                     textView.setText(instruction);
+                    UiHelpers.applySpaceMonoToLinks(textView);
                     textView.setMovementMethod(android.text.method.LinkMovementMethod.getInstance());
                 }
                 instructionsContainer.addView(itemView);
@@ -1104,6 +1111,12 @@ public class MainActivity extends AppCompatActivity {
 
         view.findViewById(R.id.btnPrimaryWeb).setOnClickListener(v -> {
             Intent intent = new Intent(Intent.ACTION_VIEW, Uri.parse("https://beyman.dev"));
+            startActivity(intent);
+            dialog.dismiss();
+        });
+
+        view.findViewById(R.id.btnGithub).setOnClickListener(v -> {
+            Intent intent = new Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/beymans-code"));
             startActivity(intent);
             dialog.dismiss();
         });

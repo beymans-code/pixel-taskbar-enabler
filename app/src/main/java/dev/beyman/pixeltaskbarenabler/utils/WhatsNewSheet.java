@@ -132,12 +132,16 @@ public final class WhatsNewSheet {
 
             TextView hash = item.findViewById(R.id.commit_hash);
             hash.setText(commit.sha.substring(0, Math.min(7, commit.sha.length())));
+            android.graphics.Typeface spaceMono = androidx.core.content.res.ResourcesCompat.getFont(
+                    activity, R.font.spacemono_bold);
+            if (spaceMono != null) hash.setTypeface(spaceMono);
             if (!commit.htmlUrl.isEmpty()) hash.setOnClickListener(v -> open(activity, commit.htmlUrl));
 
             TextView pr = item.findViewById(R.id.commit_pr);
             if (commit.pullRequest > 0) {
                 pr.setVisibility(View.VISIBLE);
                 pr.setText("#" + commit.pullRequest);
+                if (spaceMono != null) pr.setTypeface(spaceMono);
                 pr.setOnClickListener(v -> open(activity, REPO_URL + "/pull/" + commit.pullRequest));
             }
 
@@ -170,6 +174,7 @@ public final class WhatsNewSheet {
             }
             TextView metaView = item.findViewById(R.id.commit_meta);
             metaView.setText(meta);
+            dev.beyman.pixeltaskbarenabler.ui.UiHelpers.applySpaceMonoToLinks(metaView);
             metaView.setMovementMethod(LinkMovementMethod.getInstance());
         }
 
