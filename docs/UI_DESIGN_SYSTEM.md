@@ -20,6 +20,7 @@ This document captures the established UI structure, typography, icon rules, and
 - **Splash Screen**: `ic_splash_logo.xml` + `ic_splash_animated.xml` derived from `Icon.svg` vector geometry and gradients.
 - **Home Header (`fragment_home.xml` / `HomeFragment.java`)**:
   - `header_app_icon` renders all three variants (default, themed, monochrome) **without any background** (`52dp` container, `scaleX/Y="1.78"`, `8dp` end margin).
+  - `card_home_poster` displays a theme-adaptive, animated 4-layer stack derived from `Artboard.svg` (`poster_bg_animated.xml` with 1→2→3→4 directional card entrance + 5 looping M3 expressive shapes, `poster_phone.png`, `poster_grid.png`, and `poster_fg_animated.xml`) above `whats_new_header`, with scroll-scrubbed reverse/forward animation in `HomeFragment`.
 
 ## Environment Warning Banners & Gating
 - **Home Top Alerts (`fragment_home.xml` / `HomeFragment.java`)**:

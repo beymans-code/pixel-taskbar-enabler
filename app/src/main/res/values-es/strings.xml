@@ -181,7 +181,13 @@
     <string name="error_root_denied">Error: Permisos Root no concedidos.</string>
     <!-- Changelog -->
     <string name="changelog_title">Registro de Cambios</string>
-    <string name="changelog_text">2.0.1\n
+    <string name="changelog_text">2.0.2\n
+        - Nuevo icono de la app, soporte para iconos temáticos de Pixel Launcher y animación del splash screen actualizada\n
+        - Nuevo póster animado Material 3 en el inicio con colores adaptativos, formas expresivas y coreografía vinculada al scroll\n
+        - Alertas superiores de Xposed y superusuario con acceso directo a sus gestores y bloqueo del interruptor sin permisos\n
+        - Familia tipográfica Poppins completa, Space Mono Bold en botones e hipervínculos, barra inferior uniforme y enlace a GitHub en Acerca de\n
+        \n
+        2.0.1\n
         - Corregido el backdrop de burbujas que desaparecía al cerrar con el botón de cerrar y volver a abrir\n
         - Corregida la superposición del botón de apps sobre apps fijadas en el Taskbar y ajustado su espaciado a la derecha\n
         \n

@@ -179,7 +179,13 @@
     <string name="error_root_denied">Error: Root permissions denied.</string>
     <!-- Changelog -->
     <string name="changelog_title">Changelog</string>
-    <string name="changelog_text">2.0.1\n
+    <string name="changelog_text">2.0.2\n
+        - New Android + Taskbar mascot app icon, Pixel Launcher themed support, and updated splash screen animation\n
+        - Added animated Material 3 Home poster with theme-adaptive colors, expressive shapes, and scroll choreography\n
+        - Added Xposed and Superuser warning banners with manager shortcuts and toggle gating\n
+        - Bundled full Poppins font family, Space Mono Bold for all buttons and links, uniform bottom bar labels, and GitHub link in About\n
+        \n
+        2.0.1\n
         - Fixed Bubble backdrop blur and tint disappearing after dismissing bubbles with the close button and reopening\n
         - Fixed Taskbar All-Apps button overlapping pinned apps and aligned its spacing when positioned on the right\n
         \n

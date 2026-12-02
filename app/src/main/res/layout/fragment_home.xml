@@ -210,6 +210,72 @@
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
 
+            <!-- Home Showcase Poster (Theme-Adaptive 3-Layer Stack) -->
+            <com.google.android.material.card.MaterialCardView
+                android:id="@+id/card_home_poster"
+                style="?attr/materialCardViewFilledStyle"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="20dp"
+                app:cardBackgroundColor="@android:color/transparent"
+                app:cardCornerRadius="24dp"
+                app:cardElevation="0dp"
+                app:strokeWidth="0dp">
+
+                <androidx.constraintlayout.widget.ConstraintLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content">
+
+                    <ImageView
+                        android:id="@+id/poster_bg"
+                        android:layout_width="0dp"
+                        android:layout_height="0dp"
+                        android:importantForAccessibility="no"
+                        android:scaleType="fitXY"
+                        android:src="@drawable/poster_bg_animated"
+                        app:layout_constraintDimensionRatio="4:3"
+                        app:layout_constraintEnd_toEndOf="parent"
+                        app:layout_constraintStart_toStartOf="parent"
+                        app:layout_constraintTop_toTopOf="parent" />
+
+                    <ImageView
+                        android:id="@+id/poster_phone"
+                        android:layout_width="0dp"
+                        android:layout_height="0dp"
+                        android:importantForAccessibility="no"
+                        android:scaleType="fitXY"
+                        android:src="@drawable/poster_phone"
+                        app:layout_constraintBottom_toBottomOf="@id/poster_bg"
+                        app:layout_constraintEnd_toEndOf="@id/poster_bg"
+                        app:layout_constraintStart_toStartOf="@id/poster_bg"
+                        app:layout_constraintTop_toTopOf="@id/poster_bg" />
+
+                    <ImageView
+                        android:id="@+id/poster_grid"
+                        android:layout_width="0dp"
+                        android:layout_height="0dp"
+                        android:importantForAccessibility="no"
+                        android:scaleType="fitXY"
+                        android:src="@drawable/poster_grid"
+                        app:layout_constraintBottom_toBottomOf="@id/poster_bg"
+                        app:layout_constraintEnd_toEndOf="@id/poster_bg"
+                        app:layout_constraintStart_toStartOf="@id/poster_bg"
+                        app:layout_constraintTop_toTopOf="@id/poster_bg" />
+
+                    <ImageView
+                        android:id="@+id/poster_fg"
+                        android:layout_width="0dp"
+                        android:layout_height="0dp"
+                        android:importantForAccessibility="no"
+                        android:scaleType="fitXY"
+                        android:src="@drawable/poster_fg_animated"
+                        app:layout_constraintBottom_toBottomOf="@id/poster_bg"
+                        app:layout_constraintEnd_toEndOf="@id/poster_bg"
+                        app:layout_constraintStart_toStartOf="@id/poster_bg"
+                        app:layout_constraintTop_toTopOf="@id/poster_bg" />
+                </androidx.constraintlayout.widget.ConstraintLayout>
+            </com.google.android.material.card.MaterialCardView>
+
             <!-- Subheader + card: what's new on GitHub (filled once the latest release is fetched) -->
             <TextView android:id="@+id/whats_new_header" style="@style/Widget.App.SettingsSectionHeader" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginStart="4dp" android:layout_marginBottom="8dp" android:fontFamily="@font/bebas_neue_regular" android:text="@string/whats_new_title" android:visibility="gone" app:fontFamily="@font/bebas_neue_regular" />
 

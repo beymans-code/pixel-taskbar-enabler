@@ -1,3 +1,9 @@
+**2.0.2**
+- New Android + Taskbar mascot app icon, monochrome/themed Pixel Launcher support, and updated splash screen animation
+- Added animated Material 3 Home poster with theme-adaptive colors, expressive geometric shapes, and scroll-scrubbed choreography
+- Added Xposed and Superuser warning banners with quick manager shortcuts, toggle gating, and disabled restart action without root
+- Added full Poppins font family, Space Mono Bold for all buttons/hyperlinks, uniform bottom bar labels, and GitHub link in About
+
 **2.0.1**
 - Fixed Bubble backdrop blur and tint disappearing after dismissing bubbles with the close button and reopening
 - Fixed Taskbar All-Apps button overlapping pinned apps and aligned its spacing when positioned on the right

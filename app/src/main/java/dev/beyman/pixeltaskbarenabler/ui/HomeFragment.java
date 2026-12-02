@@ -2,6 +2,8 @@ package dev.beyman.pixeltaskbarenabler.ui;
 
 import android.content.res.ColorStateList;
 import android.graphics.Paint;
+import android.graphics.drawable.Animatable;
+import android.graphics.drawable.Drawable;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
@@ -45,6 +47,7 @@ public class HomeFragment extends Fragment {
     private View cardEnableModule;
     private View cardWarningRoot;
     private View cardWarningXposed;
+    private ImageView posterBgView;
     private TextView actionWarningRoot;
     private TextView actionWarningXposed;
     private boolean isRootReady = false;
@@ -137,6 +140,7 @@ public class HomeFragment extends Fragment {
         NestedScrollView scrollView = view.findViewById(R.id.home_scroll_view);
         UiHelpers.attachScrollEdgeHaptics(scrollView);
         UiHelpers.applyBottomNavBarInsets(scrollView);
+        setupPosterScrollScrub(scrollView, view);
         ViewCompat.requestApplyInsets(view);
 
         UpdateManager.Release cachedRelease = viewModel.getCachedWhatsNewRelease();
@@ -145,6 +149,7 @@ public class HomeFragment extends Fragment {
         }
 
         setupWarningBanners(view);
+        setupPosterAnimation(view);
         renderState(viewModel.getDraft());
     }
 
@@ -175,6 +180,13 @@ public class HomeFragment extends Fragment {
     public void onResume() {
         super.onResume();
         refreshStatusBanners();
+        setPosterShapesRunning(true);
+    }
+
+    @Override
+    public void onPause() {
+        setPosterShapesRunning(false);
+        super.onPause();
     }
 
     @Override
@@ -187,12 +199,105 @@ public class HomeFragment extends Fragment {
 
     @Override
     public void onDestroyView() {
+        setPosterShapesRunning(false);
+        posterBgView = null;
         cardEnableModule = null;
         cardWarningRoot = null;
         cardWarningXposed = null;
         actionWarningRoot = null;
         actionWarningXposed = null;
         super.onDestroyView();
+    }
+
+    private void setupPosterAnimation(@NonNull View root) {
+        posterBgView = root.findViewById(R.id.poster_bg);
+        ImageView posterFg = root.findViewById(R.id.poster_fg);
+        View posterPhone = root.findViewById(R.id.poster_phone);
+        View posterGrid = root.findViewById(R.id.poster_grid);
+
+        android.view.animation.Interpolator easing =
+                new androidx.interpolator.view.animation.FastOutSlowInInterpolator();
+        float dp = getResources().getDisplayMetrics().density;
+
+        if (posterPhone != null) {
+            posterPhone.setAlpha(0f);
+            posterPhone.setTranslationX(48f * dp);
+            posterPhone.animate()
+                    .alpha(1f)
+                    .translationX(0f)
+                    .setStartDelay(90)
+                    .setDuration(460)
+                    .setInterpolator(easing)
+                    .start();
+        }
+        if (posterGrid != null) {
+            posterGrid.setAlpha(0f);
+            posterGrid.setTranslationX(-48f * dp);
+            posterGrid.animate()
+                    .alpha(1f)
+                    .translationX(0f)
+                    .setStartDelay(410)
+                    .setDuration(460)
+                    .setInterpolator(easing)
+                    .start();
+        }
+        if (posterFg != null && posterFg.getDrawable() instanceof Animatable) {
+            ((Animatable) posterFg.getDrawable()).start();
+        }
+    }
+
+    private void setupPosterScrollScrub(@Nullable NestedScrollView scrollView, @NonNull View root) {
+        if (scrollView == null) return;
+        View posterCard = root.findViewById(R.id.card_home_poster);
+        View posterBg = root.findViewById(R.id.poster_bg);
+        View posterPhone = root.findViewById(R.id.poster_phone);
+        View posterGrid = root.findViewById(R.id.poster_grid);
+        View posterFg = root.findViewById(R.id.poster_fg);
+        if (posterCard == null) return;
+
+        float dp = getResources().getDisplayMetrics().density;
+        scrollView.setOnScrollChangeListener((NestedScrollView v, int scrollX, int scrollY, int oldScrollX, int oldScrollY) -> {
+            int h = posterCard.getHeight();
+            if (h <= 0) return;
+            float p = Math.max(0f, Math.min(1f, (float) scrollY / (h * 0.78f)));
+
+            // Reverse order of entrance as user scrolls down (4 -> 3 -> 2 -> 1), and forward as user scrolls up
+            float pGrid = Math.max(0f, Math.min(1f, p * 1.45f));
+            float pFg = Math.max(0f, Math.min(1f, (p - 0.12f) * 1.45f));
+            float pPhone = Math.max(0f, Math.min(1f, (p - 0.22f) * 1.45f));
+
+            if (posterGrid != null) {
+                posterGrid.setTranslationX(-56f * dp * pGrid);
+                posterGrid.setAlpha(1f - pGrid);
+            }
+            if (posterFg != null) {
+                posterFg.setTranslationY(-28f * dp * pFg);
+                posterFg.setAlpha(1f - pFg);
+            }
+            if (posterPhone != null) {
+                posterPhone.setTranslationX(56f * dp * pPhone);
+                posterPhone.setAlpha(1f - pPhone);
+            }
+            if (posterBg != null) {
+                float bgScale = 1f - (0.04f * p);
+                posterBg.setScaleX(bgScale);
+                posterBg.setScaleY(bgScale);
+                posterBg.setAlpha(1f - (0.85f * p));
+            }
+        });
+    }
+
+    private void setPosterShapesRunning(boolean running) {
+        if (posterBgView == null) return;
+        Drawable d = posterBgView.getDrawable();
+        if (d instanceof Animatable) {
+            Animatable anim = (Animatable) d;
+            if (running && !anim.isRunning()) {
+                anim.start();
+            } else if (!running && anim.isRunning()) {
+                anim.stop();
+            }
+        }
     }
 
     private void setupWarningBanners(@NonNull View root) {

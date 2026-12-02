@@ -1,0 +1,72 @@
+<?xml version="1.0" encoding="utf-8"?>
+<animated-vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:drawable="@drawable/poster_fg_themed">
+
+    <!-- 1: Right texts (beymans-code + github link) -->
+    <target android:name="fg_right">
+        <aapt:attr name="android:animation">
+            <set>
+                <objectAnimator
+                    android:duration="460"
+                    android:interpolator="@android:interpolator/fast_out_slow_in"
+                    android:propertyName="translateX"
+                    android:startOffset="100"
+                    android:valueFrom="160"
+                    android:valueTo="0" />
+                <objectAnimator
+                    android:duration="380"
+                    android:interpolator="@android:interpolator/linear"
+                    android:propertyName="alpha"
+                    android:startOffset="100"
+                    android:valueFrom="0"
+                    android:valueTo="1" />
+            </set>
+        </aapt:attr>
+    </target>
+
+    <!-- 2: Bottom-left texts -->
+    <target android:name="fg_bottom_left">
+        <aapt:attr name="android:animation">
+            <set>
+                <objectAnimator
+                    android:duration="460"
+                    android:interpolator="@android:interpolator/fast_out_slow_in"
+                    android:propertyName="translateY"
+                    android:startOffset="210"
+                    android:valueFrom="110"
+                    android:valueTo="0" />
+                <objectAnimator
+                    android:duration="380"
+                    android:interpolator="@android:interpolator/linear"
+                    android:propertyName="alpha"
+                    android:startOffset="210"
+                    android:valueFrom="0"
+                    android:valueTo="1" />
+            </set>
+        </aapt:attr>
+    </target>
+
+    <!-- 3: Top-left title (PIXEL TASKBAR ENABLER) -->
+    <target android:name="fg_top_left">
+        <aapt:attr name="android:animation">
+            <set>
+                <objectAnimator
+                    android:duration="460"
+                    android:interpolator="@android:interpolator/fast_out_slow_in"
+                    android:propertyName="translateY"
+                    android:startOffset="320"
+                    android:valueFrom="-110"
+                    android:valueTo="0" />
+                <objectAnimator
+                    android:duration="380"
+                    android:interpolator="@android:interpolator/linear"
+                    android:propertyName="alpha"
+                    android:startOffset="320"
+                    android:valueFrom="0"
+                    android:valueTo="1" />
+            </set>
+        </aapt:attr>
+    </target>
+
+</animated-vector>

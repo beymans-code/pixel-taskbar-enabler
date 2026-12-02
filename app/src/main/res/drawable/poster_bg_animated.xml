@@ -1,0 +1,224 @@
+<?xml version="1.0" encoding="utf-8"?>
+<animated-vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:drawable="@drawable/poster_bg_themed">
+
+    <!-- 1: Right card from right -->
+    <target android:name="card_right">
+        <aapt:attr name="android:animation">
+            <set>
+                <objectAnimator
+                    android:duration="480"
+                    android:interpolator="@android:interpolator/fast_out_slow_in"
+                    android:propertyName="translateX"
+                    android:valueFrom="1100"
+                    android:valueTo="0" />
+                <objectAnimator
+                    android:duration="360"
+                    android:interpolator="@android:interpolator/linear"
+                    android:propertyName="alpha"
+                    android:valueFrom="0"
+                    android:valueTo="1" />
+            </set>
+        </aapt:attr>
+    </target>
+
+    <!-- 2: Bottom-left card from bottom -->
+    <target android:name="card_bottom_left">
+        <aapt:attr name="android:animation">
+            <set>
+                <objectAnimator
+                    android:duration="480"
+                    android:interpolator="@android:interpolator/fast_out_slow_in"
+                    android:propertyName="translateY"
+                    android:startOffset="110"
+                    android:valueFrom="420"
+                    android:valueTo="0" />
+                <objectAnimator
+                    android:duration="360"
+                    android:interpolator="@android:interpolator/linear"
+                    android:propertyName="alpha"
+                    android:startOffset="110"
+                    android:valueFrom="0"
+                    android:valueTo="1" />
+            </set>
+        </aapt:attr>
+    </target>
+
+    <!-- 3: Top-left card from top -->
+    <target android:name="card_top_left">
+        <aapt:attr name="android:animation">
+            <set>
+                <objectAnimator
+                    android:duration="480"
+                    android:interpolator="@android:interpolator/fast_out_slow_in"
+                    android:propertyName="translateY"
+                    android:startOffset="220"
+                    android:valueFrom="-440"
+                    android:valueTo="0" />
+                <objectAnimator
+                    android:duration="360"
+                    android:interpolator="@android:interpolator/linear"
+                    android:propertyName="alpha"
+                    android:startOffset="220"
+                    android:valueFrom="0"
+                    android:valueTo="1" />
+            </set>
+        </aapt:attr>
+    </target>
+
+    <!-- 4: Mid-left card from left -->
+    <target android:name="card_mid_left">
+        <aapt:attr name="android:animation">
+            <set>
+                <objectAnimator
+                    android:duration="480"
+                    android:interpolator="@android:interpolator/fast_out_slow_in"
+                    android:propertyName="translateX"
+                    android:startOffset="330"
+                    android:valueFrom="-1100"
+                    android:valueTo="0" />
+                <objectAnimator
+                    android:duration="360"
+                    android:interpolator="@android:interpolator/linear"
+                    android:propertyName="alpha"
+                    android:startOffset="330"
+                    android:valueFrom="0"
+                    android:valueTo="1" />
+            </set>
+        </aapt:attr>
+    </target>
+
+    <!-- Ambient Material 3 Expressive Shapes -->
+    <target android:name="shape_flower8">
+        <aapt:attr name="android:animation">
+            <set>
+                <objectAnimator
+                    android:duration="16000"
+                    android:interpolator="@android:interpolator/linear"
+                    android:propertyName="rotation"
+                    android:repeatCount="infinite"
+                    android:repeatMode="restart"
+                    android:valueFrom="0"
+                    android:valueTo="360" />
+                <objectAnimator
+                    android:duration="3200"
+                    android:interpolator="@android:interpolator/accelerate_decelerate"
+                    android:propertyName="scaleX"
+                    android:repeatCount="infinite"
+                    android:repeatMode="reverse"
+                    android:valueFrom="0.93"
+                    android:valueTo="1.07" />
+                <objectAnimator
+                    android:duration="3200"
+                    android:interpolator="@android:interpolator/accelerate_decelerate"
+                    android:propertyName="scaleY"
+                    android:repeatCount="infinite"
+                    android:repeatMode="reverse"
+                    android:valueFrom="0.93"
+                    android:valueTo="1.07" />
+            </set>
+        </aapt:attr>
+    </target>
+
+    <target android:name="shape_diamond">
+        <aapt:attr name="android:animation">
+            <set>
+                <objectAnimator
+                    android:duration="3000"
+                    android:interpolator="@android:interpolator/accelerate_decelerate"
+                    android:propertyName="translateY"
+                    android:repeatCount="infinite"
+                    android:repeatMode="reverse"
+                    android:valueFrom="-10"
+                    android:valueTo="10" />
+                <objectAnimator
+                    android:duration="4200"
+                    android:interpolator="@android:interpolator/accelerate_decelerate"
+                    android:propertyName="rotation"
+                    android:repeatCount="infinite"
+                    android:repeatMode="reverse"
+                    android:valueFrom="-8"
+                    android:valueTo="8" />
+            </set>
+        </aapt:attr>
+    </target>
+
+    <target android:name="shape_clover4">
+        <aapt:attr name="android:animation">
+            <set>
+                <objectAnimator
+                    android:duration="20000"
+                    android:interpolator="@android:interpolator/linear"
+                    android:propertyName="rotation"
+                    android:repeatCount="infinite"
+                    android:repeatMode="restart"
+                    android:valueFrom="360"
+                    android:valueTo="0" />
+                <objectAnimator
+                    android:duration="3800"
+                    android:interpolator="@android:interpolator/accelerate_decelerate"
+                    android:propertyName="translateX"
+                    android:repeatCount="infinite"
+                    android:repeatMode="reverse"
+                    android:valueFrom="-6"
+                    android:valueTo="6" />
+            </set>
+        </aapt:attr>
+    </target>
+
+    <target android:name="shape_arch">
+        <aapt:attr name="android:animation">
+            <set>
+                <objectAnimator
+                    android:duration="3600"
+                    android:interpolator="@android:interpolator/accelerate_decelerate"
+                    android:propertyName="scaleX"
+                    android:repeatCount="infinite"
+                    android:repeatMode="reverse"
+                    android:valueFrom="0.94"
+                    android:valueTo="1.05" />
+                <objectAnimator
+                    android:duration="3600"
+                    android:interpolator="@android:interpolator/accelerate_decelerate"
+                    android:propertyName="scaleY"
+                    android:repeatCount="infinite"
+                    android:repeatMode="reverse"
+                    android:valueFrom="0.94"
+                    android:valueTo="1.05" />
+            </set>
+        </aapt:attr>
+    </target>
+
+    <target android:name="shape_dot">
+        <aapt:attr name="android:animation">
+            <set>
+                <objectAnimator
+                    android:duration="2600"
+                    android:interpolator="@android:interpolator/accelerate_decelerate"
+                    android:propertyName="translateY"
+                    android:repeatCount="infinite"
+                    android:repeatMode="reverse"
+                    android:valueFrom="10"
+                    android:valueTo="-10" />
+                <objectAnimator
+                    android:duration="2600"
+                    android:interpolator="@android:interpolator/accelerate_decelerate"
+                    android:propertyName="scaleX"
+                    android:repeatCount="infinite"
+                    android:repeatMode="reverse"
+                    android:valueFrom="0.88"
+                    android:valueTo="1.12" />
+                <objectAnimator
+                    android:duration="2600"
+                    android:interpolator="@android:interpolator/accelerate_decelerate"
+                    android:propertyName="scaleY"
+                    android:repeatCount="infinite"
+                    android:repeatMode="reverse"
+                    android:valueFrom="0.88"
+                    android:valueTo="1.12" />
+            </set>
+        </aapt:attr>
+    </target>
+
+</animated-vector>
