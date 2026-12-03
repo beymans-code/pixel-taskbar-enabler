@@ -305,4 +305,10 @@
     <string name="warning_open_generic">Abrir</string>
     <string name="warning_manager_not_found">No se encontró el gestor en este dispositivo</string>
     <string name="github_profile">GitHub · beymans-code</string>
+
+    <!-- Bubble Launcher in System UI -->
+    <string name="bubble_search_apps">Buscar apps</string>
+    <string name="bubble_all_apps">Todas las apps</string>
+    <string name="bubble_recent_apps">Burbujas recientes</string>
+    <string name="bubble_other_apps">Otras apps</string>
 </resources>

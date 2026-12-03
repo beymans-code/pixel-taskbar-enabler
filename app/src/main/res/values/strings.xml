@@ -2,6 +2,7 @@
 <resources>
     <!-- App Details -->
     <string name="app_name">Pixel Taskbar Enabler</string>
+    <string name="app_launcher_label">Pixel Taskbar Enabler (beyman.dev)</string>
     <string name="app_description">Enables the taskbar (tablet style) on Pixel phones.</string>
     <string name="author">beyman.dev</string>
     <string name="based_on_text">siavash79/PixelXpert</string>
@@ -108,6 +109,7 @@
     <string name="lang_system">System default</string>
     <string name="lang_english">English</string>
     <string name="lang_spanish">Español</string>
+    <string name="lang_simplified_chinese" translatable="false">简体中文</string>
     <string name="lang_changed">Language changed.</string>
     <string name="categories">Categories</string>
     <string name="app_icon">App Icon</string>
@@ -302,4 +304,10 @@
     <string name="warning_open_generic">Open</string>
     <string name="warning_manager_not_found">Manager app not found on this device</string>
     <string name="github_profile">GitHub · beymans-code</string>
+
+    <!-- Bubble Launcher in System UI -->
+    <string name="bubble_search_apps">Search apps</string>
+    <string name="bubble_all_apps">All apps</string>
+    <string name="bubble_recent_apps">Recent bubbles</string>
+    <string name="bubble_other_apps">Other apps</string>
 </resources>
