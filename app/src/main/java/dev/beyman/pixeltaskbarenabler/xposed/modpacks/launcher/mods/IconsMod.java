@@ -26,6 +26,7 @@ public class IconsMod extends BaseLauncherMod {
      */
     @Override
     public void applyHooks() throws Throwable {
+        DockFolderAlignment.install(mContext, mSettings);
         ReflectedClass TaskbarViewClass = ReflectedClass.ofIfPossible("com.android.launcher3.taskbar.TaskbarView");
         ReflectedClass TaskbarModelCallbacksClass = ReflectedClass.ofIfPossible("com.android.launcher3.taskbar.TaskbarModelCallbacks");
         ReflectedClass KeyboardQuickSwitchControllerClass = ReflectedClass.ofIfPossible("com.android.launcher3.taskbar.KeyboardQuickSwitchController");
