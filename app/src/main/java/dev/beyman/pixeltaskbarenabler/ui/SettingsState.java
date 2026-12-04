@@ -13,6 +13,7 @@ public final class SettingsState {
 
     public final String taskBarMode;
     public final boolean mobileRecents;
+    public final boolean hideMobileRecentsActions;
     public final int taskbarScale;
     public final int gridHeaderScale;
     public final int mobileHeaderScale;
@@ -39,6 +40,7 @@ public final class SettingsState {
     public SettingsState(
             String taskBarMode,
             boolean mobileRecents,
+            boolean hideMobileRecentsActions,
             int taskbarScale,
             int gridHeaderScale,
             int mobileHeaderScale,
@@ -63,6 +65,7 @@ public final class SettingsState {
             String customAllAppsTextColorRole) {
         this.taskBarMode = taskBarMode != null ? taskBarMode : "0";
         this.mobileRecents = mobileRecents;
+        this.hideMobileRecentsActions = hideMobileRecentsActions;
         this.taskbarScale = taskbarScale;
         this.gridHeaderScale = gridHeaderScale;
         this.mobileHeaderScale = mobileHeaderScale;
@@ -88,13 +91,14 @@ public final class SettingsState {
     }
 
     /**
-     * Reads all 22 setting values from the given {@link SharedPreferences} using {@link DefaultSettings} fallbacks.
+     * Reads setting values from the given {@link SharedPreferences} using {@link DefaultSettings} fallbacks.
      */
     @NonNull
     public static SettingsState readFromPrefs(@NonNull SharedPreferences prefs) {
         return new SettingsState(
                 prefs.getString("taskBarMode", DefaultSettings.getString("taskBarMode")),
                 prefs.getBoolean("mobile_recents", DefaultSettings.getBoolean("mobile_recents")),
+                prefs.getBoolean("hide_mobile_recents_actions", DefaultSettings.getBoolean("hide_mobile_recents_actions")),
                 prefs.getInt("taskbar_scale", DefaultSettings.getInt("taskbar_scale")),
                 prefs.getInt("grid_header_scale", DefaultSettings.getInt("grid_header_scale")),
                 prefs.getInt("mobile_header_scale", DefaultSettings.getInt("mobile_header_scale")),
@@ -128,6 +132,7 @@ public final class SettingsState {
         return new SettingsState(
                 DefaultSettings.getString("taskBarMode"),
                 DefaultSettings.getBoolean("mobile_recents"),
+                DefaultSettings.getBoolean("hide_mobile_recents_actions"),
                 DefaultSettings.getInt("taskbar_scale"),
                 DefaultSettings.getInt("grid_header_scale"),
                 DefaultSettings.getInt("mobile_header_scale"),
@@ -161,6 +166,7 @@ public final class SettingsState {
         if (o == null) return false;
         return taskBarMode.equals(o.taskBarMode)
                 && mobileRecents == o.mobileRecents
+                && hideMobileRecentsActions == o.hideMobileRecentsActions
                 && taskbarScale == o.taskbarScale
                 && gridHeaderScale == o.gridHeaderScale
                 && mobileHeaderScale == o.mobileHeaderScale
@@ -196,6 +202,7 @@ public final class SettingsState {
     public static final class Builder {
         private String taskBarMode;
         private boolean mobileRecents;
+        private boolean hideMobileRecentsActions;
         private int taskbarScale;
         private int gridHeaderScale;
         private int mobileHeaderScale;
@@ -222,6 +229,7 @@ public final class SettingsState {
         private Builder(@NonNull SettingsState source) {
             this.taskBarMode = source.taskBarMode;
             this.mobileRecents = source.mobileRecents;
+            this.hideMobileRecentsActions = source.hideMobileRecentsActions;
             this.taskbarScale = source.taskbarScale;
             this.gridHeaderScale = source.gridHeaderScale;
             this.mobileHeaderScale = source.mobileHeaderScale;
@@ -253,6 +261,11 @@ public final class SettingsState {
 
         public Builder mobileRecents(boolean mobileRecents) {
             this.mobileRecents = mobileRecents;
+            return this;
+        }
+
+        public Builder hideMobileRecentsActions(boolean hideMobileRecentsActions) {
+            this.hideMobileRecentsActions = hideMobileRecentsActions;
             return this;
         }
 
@@ -371,6 +384,7 @@ public final class SettingsState {
             return new SettingsState(
                     taskBarMode,
                     mobileRecents,
+                    hideMobileRecentsActions,
                     taskbarScale,
                     gridHeaderScale,
                     mobileHeaderScale,

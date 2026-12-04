@@ -22,6 +22,7 @@ public class TaskbarSettings {
     public int taskbarMode = TASKBAR_DEFAULT;
     public boolean enableRecentsGrid = false;
     public boolean mobileRecents = false;
+    public boolean hideMobileRecentsActions = false;
     public float taskbarScale = 1.0f;
     public float gridHeaderScale = 0.70f;
     public float mobileHeaderScale = 0.70f;
@@ -48,5 +49,7 @@ public class TaskbarSettings {
         taskbarIconCount = Math.min(Xprefs.getInt("taskbar_icon_count", dev.beyman.pixeltaskbarenabler.utils.DefaultSettings.getInt("taskbar_icon_count")), 5);
         taskbarAllAppsLeft = Xprefs.getBoolean("taskbar_all_apps_left", dev.beyman.pixeltaskbarenabler.utils.DefaultSettings.getBoolean("taskbar_all_apps_left"));
         mobileRecents = Xprefs.getBoolean("mobile_recents", dev.beyman.pixeltaskbarenabler.utils.DefaultSettings.getBoolean("mobile_recents"));
+        hideMobileRecentsActions = Xprefs.getBoolean("hide_mobile_recents_actions",
+                dev.beyman.pixeltaskbarenabler.utils.DefaultSettings.getBoolean("hide_mobile_recents_actions"));
     }
 }

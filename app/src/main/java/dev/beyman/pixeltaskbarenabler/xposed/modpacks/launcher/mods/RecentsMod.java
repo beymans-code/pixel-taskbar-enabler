@@ -233,5 +233,7 @@ public class RecentsMod extends BaseLauncherMod {
                         param.args[1] = recents.stream().filter(t -> !t.getClass().getName().contains("Split")).toList();
                     });
         }
+
+        MobileRecentsActions.install(mContext, mSettings, RecentsViewClass.getClazz(), BaseContainerInterfaceClass.getClazz());
     }
 }

@@ -79,6 +79,8 @@
     <string name="enable_taskbar_desc">Enable taskbar, recents, and bubble customizations</string>
     <string name="force_mobile_recents">Classic Mobile Recents</string>
     <string name="force_mobile_recents_desc">Keep the single-row recents instead of the tablet grid</string>
+    <string name="hide_mobile_recents_actions">Hide Recents actions</string>
+    <string name="hide_mobile_recents_actions_desc">Hide the buttons below the app cards and move the cards down</string>
     <string name="icon_count_desc">Maximum number of apps shown in the taskbar</string>
     <string name="icon_scale_desc">Adjusts the dock icon size</string>
     <string name="taskbar_scale_desc">Adjusts the overall height and icon size</string>

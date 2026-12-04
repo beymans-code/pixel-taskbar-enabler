@@ -6,6 +6,7 @@
   "taskbar_icon_count": 4,
   "taskbar_all_apps_left": true,
   "mobile_recents": false,
+  "hide_mobile_recents_actions": false,
   "enable_recents_grid": false,
   "dismiss_position": "CENTER",
   "enable_reverse_bubble": true,
