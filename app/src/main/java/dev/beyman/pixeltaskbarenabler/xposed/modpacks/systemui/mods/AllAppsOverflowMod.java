@@ -36,6 +36,8 @@ import java.util.List;
 
 import de.robv.android.xposed.XC_MethodHook;
 import de.robv.android.xposed.XposedHelpers;
+import dev.beyman.pixeltaskbarenabler.R;
+import dev.beyman.pixeltaskbarenabler.xposed.XPLauncher;
 import dev.beyman.pixeltaskbarenabler.xposed.utils.reflection.ReflectedClass;
 import dev.beyman.pixeltaskbarenabler.xposed.utils.toolkit.Logger;
 
@@ -190,7 +192,7 @@ public class AllAppsOverflowMod {
 
             EditText search = new EditText(context);
             search.setSingleLine(true);
-            search.setHint(searchHint(context));
+            search.setHint(XPLauncher.moduleResources.getText(R.string.bubble_search_apps));
             search.setImeOptions(EditorInfo.IME_ACTION_SEARCH | EditorInfo.IME_FLAG_NO_EXTRACT_UI);
             search.setInputType(InputType.TYPE_CLASS_TEXT);
             search.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16);
@@ -1071,10 +1073,6 @@ public class AllAppsOverflowMod {
         return radius;
     }
 
-    private static String searchHint(Context context) {
-        return java.util.Locale.getDefault().getLanguage().equals("es") ? "Buscar apps" : "Search apps";
-    }
-
     private static int dp(Context context, int value) {
         return Math.round(TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, value,
                 context.getResources().getDisplayMetrics()));
@@ -1192,10 +1190,6 @@ public class AllAppsOverflowMod {
             canvas.drawRoundRect(centerX - mLineWidth / 2f, top, centerX + mLineWidth / 2f, top + mLineHeight,
                     mLineHeight / 2f, mLineHeight / 2f, mPaint);
         }
-    }
-
-    private static boolean isSpanish() {
-        return java.util.Locale.getDefault().getLanguage().equals("es");
     }
 
     /**
@@ -1372,19 +1366,19 @@ public class AllAppsOverflowMod {
                     padRow(EMPTY_APP);
                 }
             } else if (mRecentEntries.isEmpty()) {
-                mItems.add(new Header(isSpanish() ? "Todas las apps" : "All apps"));
+                mItems.add(new Header(XPLauncher.moduleResources.getString(R.string.bubble_all_apps)));
                 padRow(EMPTY_HEADER);
                 mItems.addAll(mAllEntries);
             } else {
                 // Apps recently opened as bubbles (active + dismissed ones), most recent first
-                mItems.add(new Header(isSpanish() ? "Burbujas recientes" : "Recent bubbles"));
+                mItems.add(new Header(XPLauncher.moduleResources.getString(R.string.bubble_recent_apps)));
                 padRow(EMPTY_HEADER);
                 mItems.addAll(mRecentEntries);
                 padRow(EMPTY_APP);
                 mItems.add(DIVIDER);
                 padRow(EMPTY_DIVIDER);
                 // Every other installed app: the recent ones above are not repeated here
-                mItems.add(new Header(isSpanish() ? "Otras apps" : "Other apps"));
+                mItems.add(new Header(XPLauncher.moduleResources.getString(R.string.bubble_other_apps)));
                 padRow(EMPTY_HEADER);
                 for (AppEntry entry : mAllEntries) {
                     if (!recentPackages.contains(packageOf(entry))) mItems.add(entry);

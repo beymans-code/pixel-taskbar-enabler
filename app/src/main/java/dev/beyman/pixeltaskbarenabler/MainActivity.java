@@ -777,10 +777,12 @@ public class MainActivity extends AppCompatActivity {
         android.widget.RadioButton radioLangSystem = dialogView.findViewById(R.id.radio_lang_system);
         android.widget.RadioButton radioLangEn = dialogView.findViewById(R.id.radio_lang_en);
         android.widget.RadioButton radioLangEs = dialogView.findViewById(R.id.radio_lang_es);
+        android.widget.RadioButton radioLangZh = dialogView.findViewById(R.id.radio_lang_zh);
 
         View rowLangSystem = dialogView.findViewById(R.id.row_lang_system);
         View rowLangEn = dialogView.findViewById(R.id.row_lang_en);
         View rowLangEs = dialogView.findViewById(R.id.row_lang_es);
+        View rowLangZh = dialogView.findViewById(R.id.row_lang_zh);
 
         androidx.core.os.LocaleListCompat appLocales = androidx.appcompat.app.AppCompatDelegate.getApplicationLocales();
         String currentLang = appLocales.isEmpty() ? "system" : appLocales.get(0).getLanguage();
@@ -788,6 +790,7 @@ public class MainActivity extends AppCompatActivity {
         radioLangSystem.setChecked("system".equals(currentLang));
         radioLangEn.setChecked("en".equals(currentLang));
         radioLangEs.setChecked("es".equals(currentLang));
+        radioLangZh.setChecked("zh".equals(currentLang));
 
         android.widget.RadioButton radioDefault = dialogView.findViewById(R.id.radio_icon_default);
         android.widget.RadioButton radioThemed = dialogView.findViewById(R.id.radio_icon_themed);
@@ -835,6 +838,12 @@ public class MainActivity extends AppCompatActivity {
 
         rowLangEs.setOnClickListener(v -> {
             androidx.appcompat.app.AppCompatDelegate.setApplicationLocales(androidx.core.os.LocaleListCompat.forLanguageTags("es"));
+            logMessage(R.string.lang_changed);
+            dialog.dismiss();
+        });
+
+        rowLangZh.setOnClickListener(v -> {
+            androidx.appcompat.app.AppCompatDelegate.setApplicationLocales(androidx.core.os.LocaleListCompat.forLanguageTags("zh-Hans"));
             logMessage(R.string.lang_changed);
             dialog.dismiss();
         });

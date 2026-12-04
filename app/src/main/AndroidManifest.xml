@@ -16,8 +16,9 @@
 		android:enableOnBackInvokedCallback="true"
 		android:forceQueryable="true"
 		android:icon="@mipmap/ic_launcher"
-		android:label="Pixel Taskbar Enabler (beyman.dev)"
+		android:label="@string/app_launcher_label"
 		android:description="@string/app_description"
+		android:localeConfig="@xml/locales_config"
 		android:supportsRtl="true"
 		android:theme="@style/AppTheme.PixelTaskbarEnabler.SplashScreen">
 		<meta-data
@@ -36,7 +37,7 @@
 		<activity
 			android:name=".MainActivity"
 			android:exported="true"
-			android:label="Pixel Taskbar Enabler (beyman.dev)"
+			android:label="@string/app_launcher_label"
 			android:theme="@style/AppTheme.PixelTaskbarEnabler.SplashScreen">
 		</activity>
 
@@ -44,7 +45,7 @@
 			android:name=".MainActivityDefault"
 			android:targetActivity=".MainActivity"
 			android:icon="@mipmap/ic_launcher"
-			android:label="Pixel Taskbar Enabler (beyman.dev)"
+			android:label="@string/app_launcher_label"
 			android:exported="true"
 			android:enabled="true">
 			<intent-filter>
@@ -57,7 +58,7 @@
 			android:name=".MainActivityThemed"
 			android:targetActivity=".MainActivity"
 			android:icon="@mipmap/ic_launcher_themed"
-			android:label="Pixel Taskbar Enabler (beyman.dev)"
+			android:label="@string/app_launcher_label"
 			android:exported="true"
 			android:enabled="false">
 			<intent-filter>
@@ -70,7 +71,7 @@
 			android:name=".MainActivityMono"
 			android:targetActivity=".MainActivity"
 			android:icon="@mipmap/ic_launcher_mono"
-			android:label="Pixel Taskbar Enabler (beyman.dev)"
+			android:label="@string/app_launcher_label"
 			android:exported="true"
 			android:enabled="false">
 			<intent-filter>
