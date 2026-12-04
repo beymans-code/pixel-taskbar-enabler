@@ -144,6 +144,7 @@ public class TaskbarMod extends BaseLauncherMod {
         // Al achicar visualmente el Taskbar, debemos avisarle al sistema Android 
         // para que reduzca el inset y las aplicaciones puedan bajar a usar ese espacio extra.
         if (TaskbarStashControllerClass != null) {
+            InterruptedTaskbarStash.install(mContext, mSettings, TaskbarStashControllerClass.getClazz());
             TaskbarStashControllerClass
                     .after("getContentHeightToReportToApps")
                     .run(param -> {
