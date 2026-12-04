@@ -36,6 +36,7 @@ public class TaskbarMod extends BaseLauncherMod {
 
     @Override
     public void applyHooks() throws Throwable {
+        RecentsTaskbarSurface.install(mContext, mSettings);
         ReflectedClass FlagsClass = ReflectedClass.ofIfPossible("com.android.launcher3.Flags");
         ReflectedClass DisplayControllerInfoClass = ReflectedClass.ofIfPossible("com.android.launcher3.display.LauncherDisplayInfo");
         ReflectedClass TaskbarConfigurationClass = ReflectedClass.ofIfPossible("com.android.launcher3.deviceprofile.TaskbarConfiguration");
