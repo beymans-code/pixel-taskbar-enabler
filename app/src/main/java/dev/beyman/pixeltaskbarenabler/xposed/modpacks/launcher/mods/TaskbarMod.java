@@ -205,6 +205,8 @@ public class TaskbarMod extends BaseLauncherMod {
         String pinning = "updateTaskbarIconTranslationXForPinning";
         TaskbarViewControllerClass.before(pinning).run(param -> setControllerRtl(param.thisObject, true));
         TaskbarViewControllerClass.after(pinning).run(param -> setControllerRtl(param.thisObject, false));
+
+        HomeDockRecovery.install(mContext, mSettings);
     }
 
     /**
