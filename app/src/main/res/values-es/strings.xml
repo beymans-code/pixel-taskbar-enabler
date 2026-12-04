@@ -78,6 +78,8 @@
     <string name="enable_taskbar_desc">Activa las personalizaciones de barra de tareas, recientes y burbujas</string>
     <string name="force_mobile_recents">Recientes estilo móvil</string>
     <string name="force_mobile_recents_desc">Mantiene el carrusel clásico en lugar de la cuadrícula</string>
+    <string name="hide_mobile_recents_actions">Ocultar acciones de Recientes</string>
+    <string name="hide_mobile_recents_actions_desc">Oculta los botones debajo de las tarjetas y desplaza las tarjetas hacia abajo</string>
     <string name="icon_count_desc">Cantidad máxima de apps visibles en la barra</string>
     <string name="icon_scale_desc">Ajusta el tamaño de los iconos del dock</string>
     <string name="taskbar_scale_desc">Ajusta la altura y escala general de la barra</string>

@@ -68,6 +68,10 @@ public class ReflectedClass
 		defaultXposedInterface = xposedInterface;
 	}
 
+	public static void deoptimize(Method method) {
+		defaultXposedInterface.deoptimize(method);
+	}
+
 
 	public void dumpStructure() {
 		Method[] ms = clazz.getDeclaredMethods();

@@ -477,6 +477,7 @@ public class MainActivity extends AppCompatActivity {
                     .putInt("taskbar_icon_count", defaults.taskbarIconCount)
                     .putBoolean("taskbar_all_apps_left", defaults.taskbarAllAppsLeft)
                     .putBoolean("mobile_recents", defaults.mobileRecents)
+                    .putBoolean("hide_mobile_recents_actions", defaults.hideMobileRecentsActions)
                     .putBoolean("enable_recents_grid", recentsGridDefault)
                     .putBoolean("enable_reverse_bubble", defaults.reverseBubble)
                     .putBoolean("bubble_overflow_left", defaults.bubbleOverflowLeft)
@@ -569,6 +570,12 @@ public class MainActivity extends AppCompatActivity {
             editorNormal.putBoolean("mobile_recents", current.mobileRecents);
             editorProtected.putBoolean("mobile_recents", current.mobileRecents);
             logMessage(current.mobileRecents ? R.string.mobile_recents_enabled : R.string.mobile_recents_disabled);
+            changed = true;
+        }
+
+        if (current.hideMobileRecentsActions != saved.hideMobileRecentsActions) {
+            editorNormal.putBoolean("hide_mobile_recents_actions", current.hideMobileRecentsActions);
+            editorProtected.putBoolean("hide_mobile_recents_actions", current.hideMobileRecentsActions);
             changed = true;
         }
 

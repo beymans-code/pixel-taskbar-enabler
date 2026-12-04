@@ -187,6 +187,8 @@ public class CategorySettingsFragment extends Fragment {
     private void setupRecentsControls(@NonNull View root) {
         setupSwitch(root, R.id.card_mobile_recents, R.id.mobile_recents_switch,
                 (builder, checked) -> builder.mobileRecents(checked));
+        setupSwitch(root, R.id.card_hide_mobile_recents_actions, R.id.hide_mobile_recents_actions_switch,
+                (builder, checked) -> builder.hideMobileRecentsActions(checked));
         setupSlider(root, R.id.mobile_header_scale_slider, R.id.mobile_header_scale_label,
                 R.string.mobile_header_scale_label_format,
                 (builder, value) -> builder.mobileHeaderScale(value));
@@ -434,11 +436,14 @@ public class CategorySettingsFragment extends Fragment {
 
             case RECENTS:
                 setSwitchState(root, R.id.mobile_recents_switch, state.mobileRecents);
+                setSwitchState(root, R.id.hide_mobile_recents_actions_switch, state.hideMobileRecentsActions);
                 setSliderState(root, R.id.mobile_header_scale_slider, R.id.mobile_header_scale_label,
                         R.string.mobile_header_scale_label_format, state.mobileHeaderScale);
                 setSliderState(root, R.id.grid_header_scale_slider, R.id.grid_header_scale_label,
                         R.string.grid_header_scale_label_format, state.gridHeaderScale);
                 UiHelpers.setSwitchCardEnabled(root, R.id.card_mobile_recents, R.id.mobile_recents_switch, moduleEnabled);
+                UiHelpers.setSwitchCardEnabled(root, R.id.card_hide_mobile_recents_actions,
+                        R.id.hide_mobile_recents_actions_switch, moduleEnabled && state.mobileRecents);
                 UiHelpers.setSliderCardEnabled(root, R.id.card_mobile_header_scale, R.id.mobile_header_scale_slider,
                         moduleEnabled && state.mobileRecents);
                 UiHelpers.setSliderCardEnabled(root, R.id.card_grid_header_scale, R.id.grid_header_scale_slider,
